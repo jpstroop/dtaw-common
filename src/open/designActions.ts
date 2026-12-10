@@ -1,0 +1,234 @@
+import { uniqueName } from "../names/uniqueName";
+import type { DesignRecord } from "../store/designStore";
+import type { OpenDesign } from "./openDesign";
+import { unsaved } from "./openState";
+import type { NamePurpose } from "./question";
+import type { TakenAnswer } from "./question";
+import type { UnsavedAnswer } from "./question";
+
+/**
+ * What can be done with the app's designs. Each action clears the problem shown before it, and
+ * shows a store's failure as the problem instead of rejecting. Actions that would lose unsaved
+ * changes ask first, and a name another design has asks whether to replace it or keep both.
+ */
+export interface DesignActions {
+  /** Opens the saved designs and the design open on the last visit, or the defaults untitled. */
+  readonly start: () => Promise<void>;
+  /** Saves the app's defaults as a new design with this name, and opens it. */
+  readonly create: (name: string) => Promise<void>;
+  /** Opens the saved design with this id. */
+  readonly open: (id: string) => Promise<void>;
+  /** Saves the open design's changes; an untitled design asks for a name, as Save as does. */
+  readonly save: () => Promise<void>;
+  /**
+   * Saves the open design as a new design with this name and opens it. The design open before
+   * keeps its last saved state.
+   */
+  readonly saveAs: (name: string) => Promise<void>;
+  /** Renames the open design; an untitled design is saved under the name instead. */
+  readonly rename: (name: string) => Promise<void>;
+  /** Deletes a saved design; deleting the open one goes back to the defaults, untitled. */
+  readonly remove: (id: string) => Promise<void>;
+  /** Turns autosave on or off. */
+  readonly setAutosave: (on: boolean) => void;
+  /** Every saved design, the most recently saved first, or undefined when they can't be listed. */
+  readonly list: () => Promise<ReadonlyArray<DesignRecord> | undefined>;
+  /**
+   * Opens a file of one design: the saved design of the same name and document when there is one,
+   * or else a new design named after the file, numbered if the name is taken.
+   */
+  readonly openFile: (text: string, fileName: string) => Promise<void>;
+}
+
+interface Naming {
+  readonly name: string;
+  readonly replace: string | undefined;
+}
+
+/** The base of a file's name, without its extension. */
+export function fileBase(fileName: string): string {
+  return fileName.replace(/(.)\.[^.]*$/, "$1");
+}
+
+/** The actions on the open design and the store it is kept in. */
+export function designActions<D>(design: OpenDesign<D>): DesignActions {
+  const { app, store } = design;
+  const { codec } = app;
+
+  const parsed = (text: string, label: string): D | undefined => {
+    try {
+      return codec.parse(text);
+    } catch (err) {
+      if (!(err instanceof Error)) throw err;
+      design.report(`Could not open ${label}: ${err.message}`);
+      return undefined;
+    }
+  };
+
+  const naming = async (
+    purpose: NamePurpose,
+    name: string,
+    own: string | undefined,
+  ): Promise<Naming | undefined> => {
+    const records = await design.run(() => store.list());
+    if (records === undefined) return undefined;
+    const others = records.filter((record) => record.id !== own);
+    const taken = others.find((record) => record.name === name);
+    if (taken === undefined) return { name, replace: undefined };
+    const kept = uniqueName(
+      name,
+      others.map((record) => record.name),
+    );
+    const reply = await design.ask<TakenAnswer>((answer) => ({
+      kind: "taken",
+      purpose,
+      name,
+      kept,
+      answer,
+    }));
+    switch (reply) {
+      case "replace":
+        return { name, replace: taken.id };
+      case "keep":
+        return { name: kept, replace: undefined };
+      case "cancel":
+        return undefined;
+    }
+  };
+
+  const replacing = async ({ replace }: Naming): Promise<void> => {
+    if (replace !== undefined) await store.remove(replace);
+  };
+
+  const saveAs = async (name: string): Promise<boolean> => {
+    const named = await naming("saveAs", name, undefined);
+    if (named === undefined) return false;
+    const saved = await design.run(async () => {
+      await replacing(named);
+      const text = design.state().current;
+      design.adopt(await store.save({ name: named.name, text }), text);
+      return true;
+    });
+    return saved === true;
+  };
+
+  const save = async (): Promise<boolean> => {
+    if (design.state().id !== undefined) return design.write();
+    const name = await design.ask<string | undefined>((answer) => ({
+      kind: "name",
+      name: design.suggestion(),
+      answer,
+    }));
+    return name !== undefined && saveAs(name);
+  };
+
+  const guard = async (): Promise<boolean> => {
+    await design.flush();
+    const state = design.state();
+    if (!unsaved(state)) return true;
+    const reply = await design.ask<UnsavedAnswer>((answer) => ({
+      kind: "unsaved",
+      name: state.name,
+      answer,
+    }));
+    switch (reply) {
+      case "save":
+        return save();
+      case "discard":
+        return true;
+      case "cancel":
+        return false;
+    }
+  };
+
+  const fresh =
+    <A extends ReadonlyArray<string>>(action: (...args: A) => Promise<unknown>) =>
+    async (...args: A): Promise<void> => {
+      design.report(undefined);
+      await action(...args);
+    };
+
+  return {
+    start: async () => {
+      const opened = await design.run(async () => {
+        const remembered = design.remembered();
+        const record = (await store.list()).find(({ id }) => id === remembered);
+        if (record === undefined) return false;
+        const stored = await store.load(record.id);
+        const document = parsed(stored.text, `“${stored.name}”`);
+        if (document === undefined) return false;
+        design.show(document, stored);
+        return true;
+      });
+      if (opened !== true) design.show(app.defaults, undefined);
+      design.ready();
+    },
+    create: fresh(async (name: string) => {
+      const named = await naming("new", name, undefined);
+      if (named === undefined || !(await guard())) return;
+      await design.run(async () => {
+        await replacing(named);
+        const text = codec.serialize(app.defaults);
+        design.show(app.defaults, await store.save({ name: named.name, text }));
+      });
+    }),
+    open: fresh(async (id: string) => {
+      if (!(await guard())) return;
+      await design.run(async () => {
+        const stored = await store.load(id);
+        const document = parsed(stored.text, `“${stored.name}”`);
+        if (document !== undefined) design.show(document, stored);
+      });
+    }),
+    save: fresh(save),
+    saveAs: fresh(saveAs),
+    rename: fresh(async (name: string) => {
+      const { id } = design.state();
+      if (id === undefined) {
+        await saveAs(name);
+        return;
+      }
+      if (name === design.state().name) return;
+      const named = await naming("rename", name, id);
+      if (named === undefined) return;
+      await design.run(async () => {
+        await design.flush();
+        await replacing(named);
+        await store.rename(id, named.name);
+        design.renamed(named.name);
+      });
+    }),
+    remove: fresh(async (id: string) => {
+      const open = id === design.state().id;
+      if (open && !(await guard())) return;
+      await design.run(async () => {
+        await store.remove(id);
+        if (open) design.show(app.defaults, undefined);
+      });
+    }),
+    setAutosave: design.setAutosave,
+    list: () => design.run(() => store.list()),
+    openFile: fresh(async (text: string, fileName: string) => {
+      const document = parsed(text, fileName);
+      if (document === undefined || !(await guard())) return;
+      const normalized = codec.serialize(document);
+      const name = fileBase(fileName);
+      await design.run(async () => {
+        const records = await store.list();
+        const match = records.find((record) => record.name === name);
+        const same = match !== undefined && (await store.load(match.id)).text === normalized;
+        const record =
+          match !== undefined && same
+            ? match
+            : await store.save({
+                name: uniqueName(
+                  name,
+                  records.map((record) => record.name),
+                ),
+                text: normalized,
+              });
+        design.show(document, record);
+      });
+    }),
+  };
+}

@@ -1,0 +1,159 @@
+import { act } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { useState } from "react";
+import type { FileTarget } from "../../src/files/fileTarget";
+import { useDesignStorage } from "../../src/hook/useDesignStorage";
+import { browserPreferences } from "../../src/preferences/preferences";
+import { browserStore } from "../../src/store/browserStore";
+import { memoryStorage } from "../support/memoryStorage";
+import { APP } from "../support/testApp";
+import { sized } from "../support/testApp";
+import { useTestApp } from "../support/useTestApp";
+
+async function started() {
+  const rendered = renderHook(() => useTestApp(), { reactStrictMode: true });
+  await waitFor(() => {
+    expect(rendered.result.current.storage.ready).toBe(true);
+  });
+  return rendered;
+}
+
+describe("useDesignStorage", () => {
+  it("opens the defaults untitled in the browser's storage, in the app's words", async () => {
+    const { result } = await started();
+    expect(result.current.document).toEqual(APP.defaults);
+    expect(result.current.storage).toMatchObject({
+      words: APP.words,
+      id: undefined,
+      name: "Untitled",
+      unsaved: false,
+      status: "saved",
+      problem: undefined,
+      autosave: false,
+      question: undefined,
+    });
+  });
+
+  it("follows the app's changes and saves them", async () => {
+    const { result } = await started();
+    act(() => {
+      result.current.setDocument({ size: 2 });
+    });
+    expect(result.current.storage).toMatchObject({ unsaved: true, status: "not-saved" });
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+    act(() => {
+      void result.current.storage.saveAs("Box");
+    });
+    await waitFor(() => {
+      expect(result.current.storage).toMatchObject({ name: "Box", unsaved: false });
+    });
+    const saved = await browserStore(localStorage, APP).load(result.current.storage.id ?? "");
+    expect(saved.text).toBe(sized(2));
+  });
+
+  it("offers every action, asking its questions through the state", async () => {
+    const { result } = await started();
+    act(() => {
+      result.current.setDocument({ size: 2 });
+    });
+    act(() => {
+      void result.current.storage.save();
+    });
+    await waitFor(() => {
+      expect(result.current.storage.question?.kind).toBe("name");
+    });
+    act(() => {
+      const { question } = result.current.storage;
+      if (question?.kind === "name") question.answer("Box");
+    });
+    await waitFor(() => {
+      expect(result.current.storage.name).toBe("Box");
+    });
+    const { storage } = result.current;
+    await act(() => storage.create("Lid"));
+    await act(() => result.current.storage.rename("Top"));
+    await act(() => result.current.storage.open(storage.id ?? ""));
+    expect(result.current.document).toEqual({ size: 2 });
+    await act(() => result.current.storage.remove(storage.id ?? ""));
+    await act(() => result.current.storage.openFile(sized(4), "Four.json"));
+    expect(result.current.storage.name).toBe("Four");
+    act(() => {
+      result.current.storage.setAutosave(true);
+    });
+    expect(result.current.storage.autosave).toBe(true);
+    const listed = await result.current.storage.list();
+    expect(listed?.map(({ name }) => name)).toEqual(["Four", "Top"]);
+  });
+
+  it("backs up through the file target given, and restores", async () => {
+    const save = vi.fn<FileTarget["save"]>(() => Promise.resolve());
+    const { result } = renderHook(() => {
+      const [document, setDocument] = useState(APP.defaults);
+      return useDesignStorage({ app: APP, document, setDocument, target: { save } });
+    });
+    await waitFor(() => {
+      expect(result.current.ready).toBe(true);
+    });
+    const text = APP.backup.serialize([
+      { name: "Box", saved: "2026-01-01T00:00:00.000Z", document: { size: 2 } },
+    ]);
+    await expect(act(() => result.current.restore(text, "backup.json"))).resolves.toBe(
+      "Added 1 design: “Box”.",
+    );
+    expect(result.current.name).toBe("Box");
+    await act(() => result.current.backUp());
+    expect(save).toHaveBeenCalledWith({
+      name: "test-tool-backup.json",
+      contents: text,
+      type: "application/json",
+    });
+  });
+
+  it("reopens the design open on the last visit, from the store given", async () => {
+    const storage = memoryStorage();
+    const store = browserStore(storage, APP);
+    const preferences = browserPreferences(storage, APP);
+    const record = await store.save({ name: "Box", text: sized(3) });
+    preferences.setOpenId(record.id);
+    const { result } = renderHook(() => {
+      const [document, setDocument] = useState(APP.defaults);
+      return {
+        document,
+        storage: useDesignStorage({ app: APP, document, setDocument, store, preferences }),
+      };
+    });
+    await waitFor(() => {
+      expect(result.current.storage.name).toBe("Box");
+    });
+    expect(result.current.document).toEqual({ size: 3 });
+  });
+
+  it("saves a change waiting when the page is hidden, and stops listening when unmounted", async () => {
+    const { result, unmount } = await started();
+    act(() => {
+      result.current.storage.setAutosave(true);
+    });
+    await act(() => result.current.storage.saveAs("Box"));
+    act(() => {
+      result.current.setDocument({ size: 5 });
+    });
+    expect(result.current.storage.status).toBe("saving");
+    await act(async () => {
+      window.dispatchEvent(new Event("pagehide"));
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(result.current.storage.status).toBe("saved");
+    });
+    const remove = vi.spyOn(window, "removeEventListener");
+    unmount();
+    expect(remove).toHaveBeenCalledWith("pagehide", expect.any(Function));
+  });
+});

@@ -1,0 +1,53 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { initialState } from "../../src/open/openState";
+import { openReducer } from "../../src/open/openState";
+import { saveStatus } from "../../src/open/openState";
+import { UNTITLED } from "../../src/open/openState";
+import { unsaved } from "../../src/open/openState";
+import type { Question } from "../../src/open/question";
+
+const START = initialState("a", false);
+
+describe("openState", () => {
+  it("starts untitled, unchanged and not ready", () => {
+    expect(START).toMatchObject({ ready: false, id: undefined, name: UNTITLED, saved: "a" });
+    expect(unsaved(START)).toBe(false);
+    expect(saveStatus(START)).toBe("saved");
+  });
+
+  it("opens a design, replacing what was there", () => {
+    const changed = openReducer({ ...START, waiting: true }, { type: "changed", text: "b" });
+    const opened = openReducer(changed, { type: "opened", id: "x", name: "Box", text: "c" });
+    expect(opened).toMatchObject({ id: "x", name: "Box", saved: "c", current: "c" });
+    expect(opened.waiting).toBe(false);
+    expect(openReducer(START, { type: "ready" }).ready).toBe(true);
+  });
+
+  it("is unsaved after a change until it is saved", () => {
+    const changed = openReducer({ ...START, problem: "full" }, { type: "changed", text: "b" });
+    expect(unsaved(changed)).toBe(true);
+    expect(saveStatus(changed)).toBe("not-saved");
+    const saved = openReducer(changed, { type: "saved", id: "x", name: "Box", text: "b" });
+    expect(saved).toMatchObject({ id: "x", name: "Box", problem: undefined });
+    expect(unsaved(saved)).toBe(false);
+  });
+
+  it("is saving while autosave waits or a save is under way", () => {
+    const waiting = openReducer(START, { type: "waiting", waiting: true });
+    expect(saveStatus(waiting)).toBe("saving");
+    const writing = openReducer(START, { type: "writing", by: 1 });
+    expect(saveStatus(writing)).toBe("saving");
+    expect(openReducer(writing, { type: "writing", by: -1 }).writing).toBe(0);
+  });
+
+  it("notes a rename, autosave, a problem and a question", () => {
+    expect(openReducer(START, { type: "renamed", name: "Lid" }).name).toBe("Lid");
+    expect(openReducer(START, { type: "autosave", on: true }).autosave).toBe(true);
+    expect(openReducer(START, { type: "problem", problem: "full" }).problem).toBe("full");
+    const question: Question = { kind: "name", name: "Box", answer: vi.fn() };
+    expect(openReducer(START, { type: "asked", question }).question).toBe(question);
+  });
+});
