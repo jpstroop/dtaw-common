@@ -1,0 +1,120 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { browserStore } from "../../src/store/browserStore";
+import { documentKey } from "../../src/store/browserStore";
+import { indexKey } from "../../src/store/browserStore";
+import { StoreError } from "../../src/store/storeError";
+import { fixedClock } from "../support/memoryStorage";
+import { memoryStorage } from "../support/memoryStorage";
+import { WORDS } from "../support/memoryStorage";
+
+const NAMESPACE = "test-tool";
+
+function setUp() {
+  const storage = memoryStorage();
+  return {
+    storage,
+    store: browserStore(storage, { namespace: NAMESPACE, words: WORDS, ...fixedClock() }),
+  };
+}
+
+describe("browserStore", () => {
+  it("keeps its keys under the namespace", () => {
+    expect(indexKey(NAMESPACE)).toBe("test-tool:index");
+    expect(documentKey(NAMESPACE, "id-1")).toBe("test-tool:design:id-1");
+  });
+
+  it("lists nothing at first", async () => {
+    await expect(setUp().store.list()).resolves.toEqual([]);
+  });
+
+  it("saves each design under its own key, the most recently saved first", async () => {
+    const { storage, store } = setUp();
+    const first = await store.save({ name: "One", text: "1" });
+    expect(first).toEqual({
+      id: "id-1",
+      name: "One",
+      saved: "2026-12-01T10:01:00.000Z",
+      version: 1,
+      synced: false,
+    });
+    const second = await store.save({ name: "Two", text: "2" });
+    expect(storage.items.get(documentKey(NAMESPACE, "id-1"))).toBe("1");
+    expect(storage.items.get(documentKey(NAMESPACE, "id-2"))).toBe("2");
+    expect(await store.list()).toEqual([second, first]);
+    const changed = await store.save({ id: "id-1", name: "One", text: "1b" });
+    expect(changed).toEqual({ ...first, saved: "2026-12-01T10:03:00.000Z", version: 2 });
+    expect(await store.list()).toEqual([changed, second]);
+    await expect(store.load("id-1")).resolves.toEqual({ ...changed, text: "1b" });
+  });
+
+  it("keeps a time given, sorting by it", async () => {
+    const { store } = setUp();
+    const old = await store.save({ name: "Old", text: "o", saved: "2020-01-01T00:00:00.000Z" });
+    const now = await store.save({ name: "Now", text: "n" });
+    expect(old.saved).toBe("2020-01-01T00:00:00.000Z");
+    expect(await store.list()).toEqual([now, old]);
+  });
+
+  it("renames a design, leaving when it was saved and its version", async () => {
+    const { store } = setUp();
+    const saved = await store.save({ name: "One", text: "1" });
+    const other = await store.save({ name: "Two", text: "2" });
+    await store.rename(saved.id, "Box");
+    expect(await store.list()).toEqual([other, { ...saved, name: "Box" }]);
+    await expect(store.rename("nope", "Box")).rejects.toThrow(
+      /That design is no longer saved in this browser/,
+    );
+  });
+
+  it("deletes a design and its document", async () => {
+    const { storage, store } = setUp();
+    const one = await store.save({ name: "One", text: "1" });
+    const two = await store.save({ name: "Two", text: "2" });
+    await store.remove(one.id);
+    expect(await store.list()).toEqual([two]);
+    expect(storage.items.has(documentKey(NAMESPACE, one.id))).toBe(false);
+    await expect(store.load(one.id)).rejects.toThrow(StoreError);
+  });
+
+  it("refuses a design whose document is missing", async () => {
+    const { storage, store } = setUp();
+    const one = await store.save({ name: "One", text: "1" });
+    storage.items.delete(documentKey(NAMESPACE, one.id));
+    await expect(store.load(one.id)).rejects.toThrow(/no longer saved/);
+  });
+
+  it("refuses a list it can't read", async () => {
+    const { storage, store } = setUp();
+    storage.items.set(indexKey(NAMESPACE), "{ nope");
+    await expect(store.list()).rejects.toThrow(/The list of saved designs .* can’t be read/);
+    storage.items.set(indexKey(NAMESPACE), JSON.stringify([{ id: "a", name: "A" }]));
+    await expect(store.list()).rejects.toThrow(StoreError);
+    storage.items.set(indexKey(NAMESPACE), JSON.stringify({}));
+    await expect(store.list()).rejects.toThrow(StoreError);
+    storage.items.set(indexKey(NAMESPACE), JSON.stringify([null]));
+    await expect(store.list()).rejects.toThrow(StoreError);
+    const record = { id: "a", name: "A", saved: "2026-01-01T00:00:00.000Z", version: 1 };
+    storage.items.set(indexKey(NAMESPACE), JSON.stringify([record]));
+    await expect(store.list()).rejects.toThrow(StoreError);
+    storage.items.set(indexKey(NAMESPACE), JSON.stringify([{ ...record, synced: false }]));
+    await expect(store.list()).resolves.toHaveLength(1);
+  });
+
+  it("reports storage that is full or blocked", async () => {
+    const { storage, store } = setUp();
+    storage.refuse("QuotaExceededError");
+    await expect(store.save({ name: "One", text: "1" })).rejects.toThrow(/storage is full/);
+    storage.refuse("SecurityError");
+    await expect(store.list()).rejects.toThrow(/blocks storage/);
+    await expect(store.remove("id-1")).rejects.toThrow(/blocks storage/);
+  });
+
+  it("gives random ids and the clock's time by default", async () => {
+    const store = browserStore(memoryStorage(), { namespace: NAMESPACE, words: WORDS });
+    const { id, saved } = await store.save({ name: "One", text: "1" });
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(Date.parse(saved)).not.toBeNaN();
+  });
+});

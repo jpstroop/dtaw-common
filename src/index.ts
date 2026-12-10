@@ -1,2 +1,11 @@
 export { uniqueName } from "./names/uniqueName";
 export { StoreError } from "./store/storeError";
+export type { Words } from "./app/words";
+export type { BrowserStorage } from "./store/browserStorage";
+export { localStorageArea } from "./store/browserStorage";
+export { browserStore } from "./store/browserStore";
+export type { BrowserStoreOptions } from "./store/browserStore";
+export type { DesignEntry } from "./store/designStore";
+export type { DesignRecord } from "./store/designStore";
+export type { DesignStore } from "./store/designStore";
+export type { StoredDesign } from "./store/designStore";
