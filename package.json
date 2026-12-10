@@ -1,6 +1,6 @@
 {
   "name": "dtaw-storage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Save, open and manage designs in the browser, for React apps.",
   "private": true,
   "license": "AGPL-3.0-or-later",
