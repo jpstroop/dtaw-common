@@ -31,6 +31,7 @@ Describe the app's document: what the app calls it, how to write it as text and 
 
 ```tsx
 import { useState } from "react";
+import { DesignStatus } from "dtaw-storage";
 import { Toolbar } from "dtaw-storage";
 import { useDesignStorage } from "dtaw-storage";
 import type { DesignApp } from "dtaw-storage";
@@ -54,13 +55,14 @@ export function App() {
   return (
     <>
       <Toolbar storage={storage} />
+      <DesignStatus storage={storage} />
       <BoxEditor box={box} onChange={setBox} />
     </>
   );
 }
 ```
 
-`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. Besides the toolbar, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"not-saved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
+`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a button that renames the design when clicked. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"not-saved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
 
 To send a file, such as a drawing, through the same target as backups:
 
