@@ -140,6 +140,7 @@ export function useDesignStorage<D>({
       setAutosave: actions.setAutosave,
       list: actions.list,
       openFile: actions.openFile,
+      download: backups.download,
       backUp: backups.backUp,
       restore: backups.restore,
     }),

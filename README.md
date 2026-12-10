@@ -12,6 +12,7 @@ It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_des
 - A mark shows when the open design has unsaved changes. Before New, Open or Delete would lose them, a prompt offers Save, Don't save or Cancel, and closing or reloading the tab brings up the browser's leave-site warning.
 - Autosave, off until it's turned on, saves changes once they pause. An untitled design is then saved as "Untitled", numbered, or under a name the app suggests.
 - The browser remembers which design was open and reopens it on the next visit.
+- The Open dialog lists the saved designs to open, download or delete one. Download saves a design as a file of its own, named after it, to keep or share.
 - Back up saves every design in one file; Restore adds a backup's designs, skipping those already saved.
 - Every storage call is asynchronous and can fail with a message for the user, so other storage can be added behind the same interface.
 - Exported files go through a file target. The one included downloads them.
