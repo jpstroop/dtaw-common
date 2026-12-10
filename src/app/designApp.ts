@@ -33,8 +33,10 @@ export interface DesignApp<D> {
   readonly words: Words;
   readonly codec: DocumentCodec<D>;
   readonly backup: BackupFormat<D>;
-  /** The document a new design starts from, and what deleting the open design goes back to. */
+  /** The document opened untitled when there is nothing to reopen or the open design is deleted. */
   readonly defaults: D;
+  /** The document New starts from; `defaults` when left out. */
+  readonly blank?: D;
   /** A name to save an untitled design under; "Untitled" when left out. */
   readonly suggestName?: (document: D) => string;
 }

@@ -21,8 +21,8 @@ export interface DesignActions<D> {
    */
   readonly guard: () => Promise<boolean>;
   /**
-   * Saves a document, or the app's defaults when left out, as a new design with this name, and
-   * opens it. Any unsaved changes to the open design are lost: call `guard` first.
+   * Saves a document, or the app's blank document when left out, as a new design with this name,
+   * and opens it. Any unsaved changes to the open design are lost: call `guard` first.
    */
   readonly create: (name: string, document?: D) => Promise<void>;
   /** Opens the saved design with this id. */
@@ -173,7 +173,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
       design.ready();
     },
     guard: fresh(guard),
-    create: fresh(async (name: string, document: D = app.defaults) => {
+    create: fresh(async (name: string, document: D = app.blank ?? app.defaults) => {
       const named = await naming("new", name, undefined);
       if (named === undefined) return;
       await design.run(async () => {
