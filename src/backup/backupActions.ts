@@ -1,5 +1,6 @@
 import type { FileTarget } from "../files/fileTarget";
 import type { DesignActions } from "../open/designActions";
+import { designFileName } from "../names/fileName";
 import type { OpenDesign } from "../open/openDesign";
 import { BackupError } from "./backup";
 import { backupEntries } from "./backup";
@@ -7,8 +8,16 @@ import { backupFileName } from "./backup";
 import { restoreEntries } from "./backup";
 import { restoreMessage } from "./backup";
 
-/** Backing up every saved design to one file, and restoring them from it. */
+/**
+ * Saving designs to files: one design to a file of its own, or every design to one backup, and
+ * restoring them from it.
+ */
 export interface BackupActions {
+  /**
+   * Saves the saved design with this id to a file of its own through the file target, named after
+   * the design.
+   */
+  readonly download: (id: string) => Promise<void>;
   /** Saves every saved design to one file through the file target. */
   readonly backUp: () => Promise<void>;
   /**
@@ -20,14 +29,25 @@ export interface BackupActions {
   readonly restore: (text: string, fileName: string) => Promise<string | undefined>;
 }
 
-/** Backup and restore for the open design's store, saving backups through `target`. */
+/** Downloads, backup and restore for the open design's store, saving files through `target`. */
 export function backupActions<D>(
   design: OpenDesign<D>,
-  actions: DesignActions,
+  actions: DesignActions<D>,
   target: FileTarget,
 ): BackupActions {
   const { app, store } = design;
   return {
+    download: async (id) => {
+      design.report(undefined);
+      await design.run(async () => {
+        const { name, text } = await store.load(id);
+        await target.save({
+          name: designFileName(name, app.namespace),
+          contents: text,
+          type: "application/json",
+        });
+      });
+    },
     backUp: async () => {
       design.report(undefined);
       try {

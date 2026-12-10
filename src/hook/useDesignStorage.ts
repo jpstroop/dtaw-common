@@ -38,8 +38,11 @@ export interface DesignStorageOptions<D> {
   readonly target?: FileTarget;
 }
 
-/** The open design as the app shows it, and what can be done with designs. */
-export interface DesignStorage extends Omit<DesignActions, "start">, BackupActions {
+/**
+ * The open design as the app shows it, and what can be done with designs whose documents are of
+ * type `D`.
+ */
+export interface DesignStorage<D> extends Omit<DesignActions<D>, "start">, BackupActions {
   /** What the app calls its designs. */
   readonly words: Words;
   /** Whether the design to start from has been opened. */
@@ -71,7 +74,7 @@ export function useDesignStorage<D>({
   store,
   preferences,
   target,
-}: DesignStorageOptions<D>): DesignStorage {
+}: DesignStorageOptions<D>): DesignStorage<D> {
   const shown = useRef(setDocument);
   useEffect(() => {
     shown.current = setDocument;
@@ -127,6 +130,7 @@ export function useDesignStorage<D>({
       problem: state.problem,
       autosave: state.autosave,
       question: state.question,
+      guard: actions.guard,
       create: actions.create,
       open: actions.open,
       save: actions.save,
@@ -136,6 +140,7 @@ export function useDesignStorage<D>({
       setAutosave: actions.setAutosave,
       list: actions.list,
       openFile: actions.openFile,
+      download: backups.download,
       backUp: backups.backUp,
       restore: backups.restore,
     }),

@@ -39,6 +39,22 @@ async function started(script: Script = {}, target?: FileTarget) {
 }
 
 describe("backupActions", () => {
+  it("downloads a saved design through the file target, named after it", async () => {
+    const { design, backups, files, store } = await started();
+    const { id } = await store.save({ name: "Blanket chest", text: sized(2) });
+    const { id: dots } = await store.save({ name: "…", text: sized(3) });
+    design.report("old");
+    await backups.download(id);
+    await backups.download(dots);
+    expect(design.state().problem).toBeUndefined();
+    expect(files).toEqual([
+      { name: "blanket-chest.json", contents: sized(2), type: "application/json" },
+      { name: "test-tool.json", contents: sized(3), type: "application/json" },
+    ]);
+    await backups.download("gone");
+    expect(design.state().problem).toMatch(/no longer saved/);
+  });
+
   it("backs up every saved design through the file target", async () => {
     const { backups, files, store } = await started();
     await store.save({ name: "Box", text: sized(2) });

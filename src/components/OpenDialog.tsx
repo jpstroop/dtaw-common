@@ -37,15 +37,15 @@ function listingReducer(state: Listing, action: ListingAction): Listing {
 const SAVED_AT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /**
- * Lists the saved designs, the most recently saved first with when each was saved, to open or
- * delete one; opens a design file; and backs up every saved design or restores a backup. Close or
- * Escape calls `onClose`, as opening a design does.
+ * Lists the saved designs, the most recently saved first with when each was saved, to open,
+ * download or delete one; opens a design file; and backs up every saved design or restores a
+ * backup. Close or Escape calls `onClose`, as opening a design does.
  */
-export function OpenDialog({
+export function OpenDialog<D>({
   storage,
   onClose,
 }: {
-  readonly storage: DesignStorage;
+  readonly storage: DesignStorage<D>;
   readonly onClose: () => void;
 }): JSX.Element {
   const [{ records, deleting, note }, dispatch] = useReducer(listingReducer, UNLISTED);
@@ -94,6 +94,17 @@ export function OpenDialog({
                   }}
                 >
                   {open ? "Opened" : "Open"}
+                </button>
+                <button
+                  type="button"
+                  className="dtaw-button"
+                  aria-label={`Download “${record.name}”`}
+                  title={`Save this ${words.singular} as a file to keep or share`}
+                  onClick={() => {
+                    void storage.download(record.id);
+                  }}
+                >
+                  Download
                 </button>
                 <button
                   type="button"

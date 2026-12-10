@@ -98,6 +98,21 @@ describe("OpenDialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("downloads a saved design", async () => {
+    await store().save({ name: "Box", text: sized(2) });
+    await shown();
+    const download = await screen.findByRole("button", { name: "Download “Box”" });
+    expect(download.title).toBe("Save this design as a file to keep or share");
+    fireEvent.click(download);
+    await waitFor(() => {
+      expect(downloadFile).toHaveBeenCalledWith({
+        name: "box.json",
+        contents: sized(2),
+        type: "application/json",
+      });
+    });
+  });
+
   it("backs up every saved design, once there are any", async () => {
     await shown();
     await screen.findByText("No saved designs yet.");

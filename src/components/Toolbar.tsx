@@ -1,19 +1,12 @@
 import type { JSX } from "react";
 import { useState } from "react";
 import type { DesignStorage } from "../hook/useDesignStorage";
-import type { SaveStatus } from "../open/openState";
 import type { NamePurpose } from "../open/question";
 import { DeleteDialog } from "./DeleteDialog";
 import { NameDialog } from "./NameDialog";
 import { OpenDialog } from "./OpenDialog";
 import { TakenDialog } from "./NameDialog";
 import { UnsavedPrompt } from "./UnsavedPrompt";
-
-const STATUS: Readonly<Record<SaveStatus, string>> = {
-  saved: "Saved",
-  saving: "Saving…",
-  "not-saved": "Not saved",
-};
 
 type Asking =
   | { readonly kind: "idle" }
@@ -48,13 +41,22 @@ function ToolButton({
 
 /**
  * The file actions for the open design: New, Open, Save (grayed out while autosave is on or nothing
- * has changed), Save as, Rename and Delete, an Autosave checkbox, the open design's name with a
- * mark while it has unsaved changes, and whether it is saved. It shows the dialogs these ask with,
- * and any question the storage is waiting on.
+ * has changed), Save as, Rename and Delete, and an Autosave checkbox, with any problem. It shows the
+ * dialogs these ask with, and any question the storage is waiting on. {@link DesignStatus} shows the
+ * open design's name and whether it is saved.
+ *
+ * New asks about unsaved changes first, then asks for a name, or calls `onNew` when given, for an
+ * app that starts new designs its own way and then calls `storage.create`.
  */
-export function Toolbar({ storage }: { readonly storage: DesignStorage }): JSX.Element {
+export function Toolbar<D>({
+  storage,
+  onNew,
+}: {
+  readonly storage: DesignStorage<D>;
+  readonly onNew?: () => void;
+}): JSX.Element {
   const [asking, setAsking] = useState<Asking>(IDLE);
-  const { words, id, name, unsaved, autosave, status, problem, question } = storage;
+  const { words, id, name, unsaved, autosave, problem, question } = storage;
   const { singular } = words;
   const idle = (): void => {
     setAsking(IDLE);
@@ -127,7 +129,11 @@ export function Toolbar({ storage }: { readonly storage: DesignStorage }): JSX.E
           label="New"
           title={`Start a new ${singular}`}
           onClick={() => {
-            naming("new");
+            void storage.guard().then((go) => {
+              if (!go) return;
+              if (onNew === undefined) naming("new");
+              else onNew();
+            });
           }}
         />
         <ToolButton
@@ -188,17 +194,6 @@ export function Toolbar({ storage }: { readonly storage: DesignStorage }): JSX.E
           Autosave
         </label>
       </div>
-      <p className="dtaw-open-design">
-        <span className="dtaw-open-name">{name}</span>
-        {unsaved && (
-          <span className="dtaw-unsaved-mark" role="img" aria-label="Unsaved changes">
-            •
-          </span>
-        )}
-        <span className="dtaw-status" role="status">
-          {STATUS[status]}
-        </span>
-      </p>
       {problem !== undefined && (
         <p className="dtaw-problem" role="alert">
           {problem}

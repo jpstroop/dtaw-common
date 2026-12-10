@@ -20,12 +20,14 @@ export type { UnsavedAnswer } from "./open/question";
 export type { UnsavedQuestion } from "./open/question";
 
 export { Toolbar } from "./components/Toolbar";
+export { DesignStatus } from "./components/DesignStatus";
 export { OpenDialog } from "./components/OpenDialog";
 export { NameDialog } from "./components/NameDialog";
 export { TakenDialog } from "./components/NameDialog";
 export { UnsavedPrompt } from "./components/UnsavedPrompt";
 export { DeleteDialog } from "./components/DeleteDialog";
 export { FilePicker } from "./components/FilePicker";
+export { unreadable } from "./components/FilePicker";
 
 export { StoreError } from "./store/storeError";
 export type { DesignEntry } from "./store/designStore";

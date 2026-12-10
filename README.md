@@ -12,6 +12,7 @@ It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_des
 - A mark shows when the open design has unsaved changes. Before New, Open or Delete would lose them, a prompt offers Save, Don't save or Cancel, and closing or reloading the tab brings up the browser's leave-site warning.
 - Autosave, off until it's turned on, saves changes once they pause. An untitled design is then saved as "Untitled", numbered, or under a name the app suggests.
 - The browser remembers which design was open and reopens it on the next visit.
+- The Open dialog lists the saved designs to open, download or delete one. Download saves a design as a file of its own, named after it, to keep or share.
 - Back up saves every design in one file; Restore adds a backup's designs, skipping those already saved.
 - Every storage call is asynchronous and can fail with a message for the user, so other storage can be added behind the same interface.
 - Exported files go through a file target. The one included downloads them.
@@ -31,6 +32,7 @@ Describe the app's document: what the app calls it, how to write it as text and 
 
 ```tsx
 import { useState } from "react";
+import { DesignStatus } from "dtaw-storage";
 import { Toolbar } from "dtaw-storage";
 import { useDesignStorage } from "dtaw-storage";
 import type { DesignApp } from "dtaw-storage";
@@ -54,13 +56,16 @@ export function App() {
   return (
     <>
       <Toolbar storage={storage} />
+      <DesignStatus storage={storage} />
       <BoxEditor box={box} onChange={setBox} />
     </>
   );
 }
 ```
 
-`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. Besides the toolbar, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"not-saved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
+`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a button that renames the design when clicked. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"not-saved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
+
+New asks about unsaved changes, then for a name, and opens the app's defaults under it. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on.
 
 To send a file, such as a drawing, through the same target as backups:
 

@@ -7,15 +7,24 @@ import type { TakenAnswer } from "./question";
 import type { UnsavedAnswer } from "./question";
 
 /**
- * What can be done with the app's designs. Each action clears the problem shown before it, and
- * shows a store's failure as the problem instead of rejecting. Actions that would lose unsaved
- * changes ask first, and a name another design has asks whether to replace it or keep both.
+ * What can be done with the app's designs, whose documents are of type `D`. Each action clears the
+ * problem shown before it, and shows a store's failure as the problem instead of rejecting. Actions
+ * that would lose unsaved changes ask first, except `create`, which leaves that to `guard`, and a
+ * name another design has asks whether to replace it or keep both.
  */
-export interface DesignActions {
+export interface DesignActions<D> {
   /** Opens the saved designs and the design open on the last visit, or the defaults untitled. */
   readonly start: () => Promise<void>;
-  /** Saves the app's defaults as a new design with this name, and opens it. */
-  readonly create: (name: string) => Promise<void>;
+  /**
+   * Asks what to do with the open design's unsaved changes before they would be lost: Save, Don't
+   * save or Cancel. Resolves to whether to go on, true at once when there are none.
+   */
+  readonly guard: () => Promise<boolean>;
+  /**
+   * Saves a document, or the app's defaults when left out, as a new design with this name, and
+   * opens it. Any unsaved changes to the open design are lost: call `guard` first.
+   */
+  readonly create: (name: string, document?: D) => Promise<void>;
   /** Opens the saved design with this id. */
   readonly open: (id: string) => Promise<void>;
   /** Saves the open design's changes; an untitled design asks for a name, as Save as does. */
@@ -51,7 +60,7 @@ export function fileBase(fileName: string): string {
 }
 
 /** The actions on the open design and the store it is kept in. */
-export function designActions<D>(design: OpenDesign<D>): DesignActions {
+export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
   const { app, store } = design;
   const { codec } = app;
 
@@ -142,10 +151,10 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions {
   };
 
   const fresh =
-    <A extends ReadonlyArray<string>>(action: (...args: A) => Promise<unknown>) =>
-    async (...args: A): Promise<void> => {
+    <A extends ReadonlyArray<unknown>, R>(action: (...args: A) => Promise<R>) =>
+    (...args: A): Promise<R> => {
       design.report(undefined);
-      await action(...args);
+      return action(...args);
     };
 
   return {
@@ -163,13 +172,14 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions {
       if (opened !== true) design.show(app.defaults, undefined);
       design.ready();
     },
-    create: fresh(async (name: string) => {
+    guard: fresh(guard),
+    create: fresh(async (name: string, document: D = app.defaults) => {
       const named = await naming("new", name, undefined);
-      if (named === undefined || !(await guard())) return;
+      if (named === undefined) return;
       await design.run(async () => {
         await replacing(named);
-        const text = codec.serialize(app.defaults);
-        design.show(app.defaults, await store.save({ name: named.name, text }));
+        const text = codec.serialize(document);
+        design.show(document, await store.save({ name: named.name, text }));
       });
     }),
     open: fresh(async (id: string) => {
@@ -180,8 +190,12 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions {
         if (document !== undefined) design.show(document, stored);
       });
     }),
-    save: fresh(save),
-    saveAs: fresh(saveAs),
+    save: fresh(async () => {
+      await save();
+    }),
+    saveAs: fresh(async (name: string) => {
+      await saveAs(name);
+    }),
     rename: fresh(async (name: string) => {
       const { id } = design.state();
       if (id === undefined) {

@@ -8,7 +8,7 @@ import type { Thing } from "./testApp";
 export interface TestApp {
   readonly document: Thing;
   readonly setDocument: (document: Thing) => void;
-  readonly storage: DesignStorage;
+  readonly storage: DesignStorage<Thing>;
 }
 
 /** The test app, keeping its designs in the browser's storage. */
