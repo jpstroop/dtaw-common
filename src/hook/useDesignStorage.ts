@@ -17,6 +17,7 @@ import { browserPreferences } from "../preferences/preferences";
 import { localStorageArea } from "../store/browserStorage";
 import { browserStore } from "../store/browserStore";
 import type { DesignStore } from "../store/designStore";
+import { useLeaveWarning } from "./useLeaveWarning";
 
 /** What {@link useDesignStorage} needs: the app, its document, and where designs are kept. */
 export interface DesignStorageOptions<D> {
@@ -54,7 +55,8 @@ export interface DesignStorage extends Omit<DesignActions, "start"> {
 /**
  * Keeps the app's document as the open design: reopens the design open on the last visit, or the
  * app's defaults untitled; follows each change, saving it when autosave is on; and saves any
- * change waiting when the page is hidden.
+ * change waiting when the page is hidden. While there are unsaved changes, leaving the page brings
+ * up the browser's warning.
  */
 export function useDesignStorage<D>({
   app,
@@ -80,6 +82,7 @@ export function useDesignStorage<D>({
   });
   const state = useSyncExternalStore(design.subscribe, design.state);
   const started = useRef(false);
+  useLeaveWarning(unsaved(state));
 
   useEffect(() => {
     if (started.current) return;

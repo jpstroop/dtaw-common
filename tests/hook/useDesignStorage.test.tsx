@@ -44,6 +44,9 @@ describe("useDesignStorage", () => {
       result.current.setDocument({ size: 2 });
     });
     expect(result.current.storage).toMatchObject({ unsaved: true, status: "not-saved" });
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
     act(() => {
       void result.current.storage.saveAs("Box");
     });
