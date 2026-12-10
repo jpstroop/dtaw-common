@@ -6,6 +6,7 @@ import { browserStore } from "../src/index";
 import { localStorageArea } from "../src/index";
 import { StoreError } from "../src/index";
 import { uniqueName } from "../src/index";
+import { UNTITLED } from "../src/index";
 
 describe("the public API", () => {
   it("exports each part", () => {
@@ -15,6 +16,7 @@ describe("the public API", () => {
       localStorageArea,
       StoreError,
       uniqueName,
+      UNTITLED,
     ];
     expect(parts.every((part) => part !== undefined)).toBe(true);
   });
