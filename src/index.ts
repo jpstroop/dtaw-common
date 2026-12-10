@@ -9,3 +9,5 @@ export type { DesignEntry } from "./store/designStore";
 export type { DesignRecord } from "./store/designStore";
 export type { DesignStore } from "./store/designStore";
 export type { StoredDesign } from "./store/designStore";
+export { browserPreferences } from "./preferences/preferences";
+export type { Preferences } from "./preferences/preferences";
