@@ -41,11 +41,11 @@ const SAVED_AT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeS
  * delete one; opens a design file; and backs up every saved design or restores a backup. Close or
  * Escape calls `onClose`, as opening a design does.
  */
-export function OpenDialog({
+export function OpenDialog<D>({
   storage,
   onClose,
 }: {
-  readonly storage: DesignStorage;
+  readonly storage: DesignStorage<D>;
   readonly onClose: () => void;
 }): JSX.Element {
   const [{ records, deleting, note }, dispatch] = useReducer(listingReducer, UNLISTED);

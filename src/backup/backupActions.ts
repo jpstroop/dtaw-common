@@ -23,7 +23,7 @@ export interface BackupActions {
 /** Backup and restore for the open design's store, saving backups through `target`. */
 export function backupActions<D>(
   design: OpenDesign<D>,
-  actions: DesignActions,
+  actions: DesignActions<D>,
   target: FileTarget,
 ): BackupActions {
   const { app, store } = design;

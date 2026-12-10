@@ -6,6 +6,7 @@ import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { pageStorage } from "../support/pageStorage";
 import { TestToolbar } from "../support/TestToolbar";
 
@@ -108,13 +109,37 @@ describe("Toolbar", () => {
     await opened("Box (2)");
   });
 
-  it("asks before losing unsaved changes", async () => {
+  it("asks before losing unsaved changes, then for the new design's name", async () => {
     await shown();
     click("Grow");
     click("New");
-    await named("New design", "Lid", "Create");
+    await choose("Unsaved changes", "Cancel");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    click("New");
     await choose("Unsaved changes", "Don’t save");
+    await named("New design", "Lid", "Create");
     await opened("Lid");
+  });
+
+  it("starts a new design the app's own way, after asking about unsaved changes", async () => {
+    const onNew = vi.fn();
+    render(<TestToolbar onNew={onNew} />);
+    await opened("Untitled");
+    click("Grow");
+    click("New");
+    await choose("Unsaved changes", "Cancel");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(onNew).not.toHaveBeenCalled();
+    click("New");
+    await choose("Unsaved changes", "Don’t save");
+    await waitFor(() => {
+      expect(onNew).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("saves a copy, renames and deletes the open design", async () => {

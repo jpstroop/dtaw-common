@@ -13,11 +13,11 @@ const STATUS: Readonly<Record<SaveStatus, string>> = {
  * The open design's name, with a mark while it has unsaved changes, and whether it is saved.
  * `name` takes the place of the name's text, such as a button that renames the design when clicked.
  */
-export function DesignStatus({
+export function DesignStatus<D>({
   storage,
   name,
 }: {
-  readonly storage: DesignStorage;
+  readonly storage: DesignStorage<D>;
   readonly name?: ReactNode;
 }): JSX.Element {
   return (

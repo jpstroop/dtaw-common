@@ -89,6 +89,49 @@ describe("designActions", () => {
     });
   });
 
+  describe("guard", () => {
+    it("goes on at once with nothing unsaved", async () => {
+      const { actions, asked } = await started();
+      await expect(actions.guard()).resolves.toBe(true);
+      expect(asked).toEqual([]);
+    });
+
+    it("asks before losing changes, stopping on Cancel and going on on Don't save", async () => {
+      const { design, actions, asked } = await started({ unsaved: ["cancel", "discard"] });
+      design.report("old");
+      design.change({ size: 2 });
+      await expect(actions.guard()).resolves.toBe(false);
+      expect(design.state().problem).toBeUndefined();
+      expect(asked).toMatchObject([{ kind: "unsaved", name: "Untitled" }]);
+      await expect(actions.guard()).resolves.toBe(true);
+      expect(design.state().current).toBe(sized(2));
+    });
+
+    it("saves the changes first on Save, naming an untitled design", async () => {
+      const { design, actions, store } = await started({ unsaved: ["save"], name: ["Draft"] });
+      design.change({ size: 2 });
+      await expect(actions.guard()).resolves.toBe(true);
+      expect(await names(store)).toEqual(["Draft"]);
+      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(2) });
+    });
+
+    it("stops when saving the changes is cancelled", async () => {
+      const { design, actions, store } = await started({ unsaved: ["save"], name: [undefined] });
+      design.change({ size: 2 });
+      await expect(actions.guard()).resolves.toBe(false);
+      expect(await store.list()).toEqual([]);
+      expect(design.state().current).toBe(sized(2));
+    });
+
+    it("saves a named design's changes first on Save", async () => {
+      const { design, actions, store } = await started({ unsaved: ["save"] });
+      await actions.create("Box");
+      design.change({ size: 5 });
+      await expect(actions.guard()).resolves.toBe(true);
+      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(5) });
+    });
+  });
+
   describe("create", () => {
     it("saves the defaults under the name and opens them", async () => {
       const { design, actions, store, shown } = await started();
@@ -99,40 +142,13 @@ describe("designActions", () => {
       expect(shown).toEqual([APP.defaults, APP.defaults]);
     });
 
-    it("asks before losing changes, and stops on Cancel", async () => {
-      const { design, actions, store, asked } = await started({ unsaved: ["cancel", "discard"] });
+    it("saves a document it is given, without asking about changes", async () => {
+      const { design, actions, asked, shown } = await started();
       design.change({ size: 2 });
-      await actions.create("Box");
-      expect(asked.map(({ kind }) => kind)).toEqual(["unsaved"]);
-      expect(await store.list()).toEqual([]);
-      await actions.create("Box");
-      expect(design.state()).toMatchObject({ name: "Box", current: sized(1) });
-    });
-
-    it("saves the changes first on Save, naming an untitled design", async () => {
-      const { design, actions, store } = await started({ unsaved: ["save"], name: ["Draft"] });
-      design.change({ size: 2 });
-      await actions.create("Box");
-      expect((await names(store)).sort()).toEqual(["Box", "Draft"]);
-      const draft = (await store.list()).find(({ name }) => name === "Draft");
-      expect(draft).toBeDefined();
-      await expect(store.load(draft?.id ?? "")).resolves.toMatchObject({ text: sized(2) });
-    });
-
-    it("stops when saving the changes is cancelled", async () => {
-      const { design, actions, store } = await started({ unsaved: ["save"], name: [undefined] });
-      design.change({ size: 2 });
-      await actions.create("Box");
-      expect(await store.list()).toEqual([]);
-      expect(design.state().current).toBe(sized(2));
-    });
-
-    it("saves a named design's changes first on Save", async () => {
-      const { design, actions, store } = await started({ unsaved: ["save"] });
-      await actions.create("Box");
-      design.change({ size: 5 });
-      await actions.create("Lid");
-      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(5) });
+      await actions.create("Lid", { size: 7 });
+      expect(asked).toEqual([]);
+      expect(design.state()).toMatchObject({ name: "Lid", saved: sized(7), current: sized(7) });
+      expect(shown).toEqual([APP.defaults, { size: 7 }]);
     });
 
     it("replaces a design with the name, keeps both, or stops", async () => {
