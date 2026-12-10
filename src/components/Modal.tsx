@@ -1,0 +1,42 @@
+import type { JSX } from "react";
+import type { ReactNode } from "react";
+import { useId } from "react";
+
+function showModal(dialog: HTMLDialogElement | null): void {
+  if (dialog?.open === false) dialog.showModal();
+}
+
+/**
+ * A modal dialog, open while it is rendered, titled by a heading. Escape calls `onCancel`, so
+ * whoever renders it decides when it closes.
+ */
+export function Modal({
+  className,
+  title,
+  onCancel,
+  children,
+}: {
+  /** A class name for this kind of dialog, beside `dtaw-dialog`. */
+  readonly className: string;
+  readonly title: string;
+  readonly onCancel: () => void;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const titleId = useId();
+  return (
+    <dialog
+      ref={showModal}
+      className={`dtaw-dialog ${className}`}
+      aria-labelledby={titleId}
+      onCancel={(ev) => {
+        ev.preventDefault();
+        onCancel();
+      }}
+    >
+      <h2 id={titleId} className="dtaw-dialog-title">
+        {title}
+      </h2>
+      {children}
+    </dialog>
+  );
+}

@@ -11,3 +11,17 @@ afterEach(() => {
   storage.refuse(undefined);
   storage.items.clear();
 });
+
+/** jsdom has no modal dialogs; opening and closing set and clear `open`, as browsers do. */
+Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+  value(this: HTMLDialogElement) {
+    this.open = true;
+  },
+  configurable: true,
+});
+Object.defineProperty(HTMLDialogElement.prototype, "close", {
+  value(this: HTMLDialogElement) {
+    this.open = false;
+  },
+  configurable: true,
+});
