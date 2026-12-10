@@ -5,13 +5,14 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import { FilePicker } from "../../src/components/FilePicker";
 import { JSON_FILES } from "../../src/components/FilePicker";
 import { unreadable } from "../../src/components/FilePicker";
 import { file } from "../support/files";
 import { pick } from "../support/files";
 
-function picker() {
+function picker(): { readonly onText: Mock; readonly onUnreadable: Mock } {
   const onText = vi.fn();
   const onUnreadable = vi.fn();
   render(<FilePicker label="Open file…" onText={onText} onUnreadable={onUnreadable} />);

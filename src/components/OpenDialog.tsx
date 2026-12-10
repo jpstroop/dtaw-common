@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { useCallback } from "react";
 import { useEffect } from "react";
 import { useReducer } from "react";
 import type { DesignStorage } from "../hook/useDesignStorage";
@@ -51,16 +52,16 @@ export function OpenDialog<D>({
   const [{ records, deleting, note }, dispatch] = useReducer(listingReducer, UNLISTED);
   const { words, id, problem } = storage;
   const { list } = storage;
-  const refresh = async (): Promise<void> => {
+  const refresh = useCallback(async (): Promise<void> => {
     const listed = await list();
     if (listed !== undefined) dispatch({ type: "listed", records: listed });
-  };
+  }, [list]);
   const cantRead = (fileName: string): void => {
     dispatch({ type: "note", note: unreadable(fileName) });
   };
   useEffect(() => {
     void refresh();
-  }, []);
+  }, [refresh]);
   return (
     <Modal className="dtaw-open-dialog" title={`Open ${words.singular}`} onCancel={onClose}>
       {problem !== undefined && (

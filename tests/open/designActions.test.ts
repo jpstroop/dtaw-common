@@ -3,17 +3,27 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { DesignApp } from "../../src/app/designApp";
 import { designActions } from "../../src/open/designActions";
+import type { DesignActions } from "../../src/open/designActions";
 import { fileBase } from "../../src/open/designActions";
 import { unsaved } from "../../src/open/openState";
+import type { Question } from "../../src/open/question";
 import { browserPreferences } from "../../src/preferences/preferences";
+import type { DesignStore } from "../../src/store/designStore";
 import { answering } from "../support/answers";
 import type { Script } from "../support/answers";
 import { openTestDesign } from "../support/setUp";
+import type { TestDesign } from "../support/setUp";
 import { APP } from "../support/testApp";
 import type { Thing } from "../support/testApp";
 import { sized } from "../support/testApp";
 
-async function started(script: Script = {}, app: DesignApp<Thing> = APP) {
+interface Started extends TestDesign {
+  readonly actions: DesignActions<Thing>;
+  readonly asked: ReadonlyArray<Question>;
+  readonly store: DesignStore;
+}
+
+async function started(script: Script = {}, app: DesignApp<Thing> = APP): Promise<Started> {
   const test = openTestDesign(app);
   const actions = designActions(test.design);
   const asked = answering(test.design, script);
@@ -21,7 +31,7 @@ async function started(script: Script = {}, app: DesignApp<Thing> = APP) {
   return { ...test, actions, asked, store: test.design.store };
 }
 
-async function names(store: { list: () => Promise<ReadonlyArray<{ name: string }>> }) {
+async function names(store: DesignStore): Promise<ReadonlyArray<string>> {
   return (await store.list()).map(({ name }) => name);
 }
 
@@ -232,7 +242,7 @@ describe("designActions", () => {
     });
 
     it("asks for an untitled design's name, offering the app's suggestion", async () => {
-      const app = { ...APP, suggestName: ({ size }: Thing) => `Size ${size}` };
+      const app = { ...APP, suggestName: ({ size }: Thing): string => `Size ${size}` };
       const { design, actions, asked } = await started({ name: ["Box"] }, app);
       design.change({ size: 2 });
       await actions.save();
@@ -299,7 +309,7 @@ describe("designActions", () => {
       await actions.create("Box");
       await actions.rename("Lid");
       expect(asked).toMatchObject([{ kind: "taken", purpose: "rename", kept: "Lid (2)" }]);
-      expect((await names(store)).sort()).toEqual(["Lid", "Top"]);
+      expect([...(await names(store))].sort()).toEqual(["Lid", "Top"]);
       await actions.rename("Top");
       expect(design.state().name).toBe("Top (2)");
       await actions.rename("Top");

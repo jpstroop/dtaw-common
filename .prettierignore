@@ -1,5 +1,10 @@
+dist
 coverage
+tests/fixtures
 node_modules
 package-lock.json
-*.md
+test-results
+playwright-report
 lib
+.*/
+!.github/

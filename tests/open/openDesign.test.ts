@@ -13,6 +13,7 @@ import { browserStore } from "../../src/store/browserStore";
 import type { DesignStore } from "../../src/store/designStore";
 import { memoryStorage } from "../support/memoryStorage";
 import { openTestDesign } from "../support/setUp";
+import type { TestDesign } from "../support/setUp";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
 
@@ -24,7 +25,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function autosaving() {
+function autosaving(): TestDesign {
   const test = openTestDesign();
   test.design.setAutosave(true);
   test.design.ready();

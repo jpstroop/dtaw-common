@@ -114,7 +114,7 @@ export function useDesignStorage<D>({
       void design.flush();
     };
     window.addEventListener("pagehide", flush);
-    return () => {
+    return (): void => {
       window.removeEventListener("pagehide", flush);
     };
   }, [design]);

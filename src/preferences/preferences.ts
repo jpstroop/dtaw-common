@@ -41,11 +41,11 @@ export function browserPreferences(
   };
   return {
     autosave: () => guarded(words, () => storage.getItem(autosaveKey(namespace))) === ON,
-    setAutosave: (on) => {
+    setAutosave: (on): void => {
       write(autosaveKey(namespace), on ? ON : undefined);
     },
     openId: () => guarded(words, () => storage.getItem(openKey(namespace))) ?? undefined,
-    setOpenId: (id) => {
+    setOpenId: (id): void => {
       write(openKey(namespace), id);
     },
   };

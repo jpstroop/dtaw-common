@@ -53,19 +53,19 @@ export function TakenDialog({
         choices={[
           {
             label: "Replace",
-            choose: () => {
+            choose: (): void => {
               answer("replace");
             },
           },
           {
             label: "Keep both",
-            choose: () => {
+            choose: (): void => {
               answer("keep");
             },
           },
           {
             label: "Cancel",
-            choose: () => {
+            choose: (): void => {
               answer("cancel");
             },
           },

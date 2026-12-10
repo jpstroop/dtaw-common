@@ -65,8 +65,8 @@ export function browserStore(
   {
     namespace,
     words,
-    newId = () => crypto.randomUUID(),
-    now = () => new Date().toISOString(),
+    newId = (): string => crypto.randomUUID(),
+    now = (): string => new Date().toISOString(),
   }: BrowserStoreOptions,
 ): DesignStore {
   const unreadable = `The list of saved ${words.plural} in this browser can’t be read.`;

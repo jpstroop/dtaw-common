@@ -3,14 +3,19 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { backupActions } from "../../src/backup/backupActions";
+import type { BackupActions } from "../../src/backup/backupActions";
 import type { ExportFile } from "../../src/files/fileTarget";
 import type { FileTarget } from "../../src/files/fileTarget";
 import { designActions } from "../../src/open/designActions";
+import type { DesignActions } from "../../src/open/designActions";
+import type { DesignStore } from "../../src/store/designStore";
 import { StoreError } from "../../src/store/storeError";
 import { answering } from "../support/answers";
 import type { Script } from "../support/answers";
 import { openTestDesign } from "../support/setUp";
+import type { TestDesign } from "../support/setUp";
 import { APP } from "../support/testApp";
+import type { Thing } from "../support/testApp";
 import { sized } from "../support/testApp";
 
 function backup(entries: ReadonlyArray<{ name: string; saved: string; size: number }>): string {
@@ -19,7 +24,14 @@ function backup(entries: ReadonlyArray<{ name: string; saved: string; size: numb
   );
 }
 
-async function started(script: Script = {}, target?: FileTarget) {
+interface Started extends TestDesign {
+  readonly actions: DesignActions<Thing>;
+  readonly backups: BackupActions;
+  readonly files: ReadonlyArray<ExportFile>;
+  readonly store: DesignStore;
+}
+
+async function started(script: Script = {}, target?: FileTarget): Promise<Started> {
   const test = openTestDesign();
   const actions = designActions(test.design);
   answering(test.design, script);
@@ -28,7 +40,7 @@ async function started(script: Script = {}, target?: FileTarget) {
     test.design,
     actions,
     target ?? {
-      save: (file) => {
+      save: (file): Promise<void> => {
         files.push(file);
         return Promise.resolve();
       },

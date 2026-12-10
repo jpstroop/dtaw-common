@@ -8,7 +8,7 @@ export function useLeaveWarning(unsaved: boolean): void {
       event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
-    return () => {
+    return (): void => {
       window.removeEventListener("beforeunload", warn);
     };
   }, [unsaved]);

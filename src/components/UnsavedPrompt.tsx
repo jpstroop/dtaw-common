@@ -24,19 +24,19 @@ export function UnsavedPrompt({ question }: { readonly question: UnsavedQuestion
         choices={[
           {
             label: "Save",
-            choose: () => {
+            choose: (): void => {
               answer("save");
             },
           },
           {
             label: "Don’t save",
-            choose: () => {
+            choose: (): void => {
               answer("discard");
             },
           },
           {
             label: "Cancel",
-            choose: () => {
+            choose: (): void => {
               answer("cancel");
             },
           },

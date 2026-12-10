@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": ["tests", "eslint.config.js", "vite.config.ts", "vite.lib.config.ts"]
+}
