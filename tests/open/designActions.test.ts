@@ -1,0 +1,347 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { DesignApp } from "../../src/app/designApp";
+import { designActions } from "../../src/open/designActions";
+import { fileBase } from "../../src/open/designActions";
+import { unsaved } from "../../src/open/openState";
+import { browserPreferences } from "../../src/preferences/preferences";
+import { answering } from "../support/answers";
+import type { Script } from "../support/answers";
+import { openTestDesign } from "../support/setUp";
+import { APP } from "../support/testApp";
+import type { Thing } from "../support/testApp";
+import { sized } from "../support/testApp";
+
+async function started(script: Script = {}, app: DesignApp<Thing> = APP) {
+  const test = openTestDesign(app);
+  const actions = designActions(test.design);
+  const asked = answering(test.design, script);
+  await actions.start();
+  return { ...test, actions, asked, store: test.design.store };
+}
+
+async function names(store: { list: () => Promise<ReadonlyArray<{ name: string }>> }) {
+  return (await store.list()).map(({ name }) => name);
+}
+
+describe("fileBase", () => {
+  it("drops a file's extension", () => {
+    expect(fileBase("Box.json")).toBe("Box");
+    expect(fileBase("Box.v2.json")).toBe("Box.v2");
+    expect(fileBase("Box")).toBe("Box");
+    expect(fileBase(".json")).toBe(".json");
+  });
+});
+
+describe("designActions", () => {
+  describe("start", () => {
+    it("opens the defaults untitled when nothing is remembered", async () => {
+      const { design, shown } = await started();
+      expect(shown).toEqual([APP.defaults]);
+      expect(design.state()).toMatchObject({ ready: true, id: undefined, name: "Untitled" });
+    });
+
+    it("opens the design open on the last visit", async () => {
+      const test = openTestDesign();
+      const record = await test.design.store.save({ name: "Box", text: sized(3) });
+      browserPreferences(test.storage, APP).setOpenId(record.id);
+      await designActions(test.design).start();
+      expect(test.shown).toEqual([{ size: 3 }]);
+      expect(test.design.state()).toMatchObject({ id: record.id, name: "Box", ready: true });
+    });
+
+    it("opens the defaults when the remembered design is gone or can't be read", async () => {
+      const test = openTestDesign();
+      const record = await test.design.store.save({ name: "Box", text: "nope" });
+      const preferences = browserPreferences(test.storage, APP);
+      preferences.setOpenId("gone");
+      await designActions(test.design).start();
+      expect(test.design.state().id).toBeUndefined();
+      preferences.setOpenId(record.id);
+      await designActions(test.design).start();
+      expect(test.design.state()).toMatchObject({ id: undefined, name: "Untitled" });
+      expect(test.design.state().problem).toMatch(/^Could not open “Box”: /);
+    });
+
+    it("opens the defaults when storage refuses", async () => {
+      const test = openTestDesign();
+      test.storage.refuse("SecurityError");
+      await designActions(test.design).start();
+      expect(test.shown).toEqual([APP.defaults]);
+      expect(test.design.state().problem).toMatch(/blocks storage/);
+    });
+
+    it("lets an error that isn't an Error through", async () => {
+      const odd: unknown = "odd";
+      const test = openTestDesign({
+        ...APP,
+        codec: {
+          ...APP.codec,
+          parse: () => {
+            throw odd;
+          },
+        },
+      });
+      const record = await test.design.store.save({ name: "Box", text: sized(2) });
+      browserPreferences(test.storage, APP).setOpenId(record.id);
+      await expect(designActions(test.design).start()).rejects.toBe("odd");
+    });
+  });
+
+  describe("create", () => {
+    it("saves the defaults under the name and opens them", async () => {
+      const { design, actions, store, shown } = await started();
+      design.change({ size: 1 });
+      await actions.create("Box");
+      expect(await names(store)).toEqual(["Box"]);
+      expect(design.state()).toMatchObject({ id: "id-1", name: "Box", saved: sized(1) });
+      expect(shown).toEqual([APP.defaults, APP.defaults]);
+    });
+
+    it("asks before losing changes, and stops on Cancel", async () => {
+      const { design, actions, store, asked } = await started({ unsaved: ["cancel", "discard"] });
+      design.change({ size: 2 });
+      await actions.create("Box");
+      expect(asked.map(({ kind }) => kind)).toEqual(["unsaved"]);
+      expect(await store.list()).toEqual([]);
+      await actions.create("Box");
+      expect(design.state()).toMatchObject({ name: "Box", current: sized(1) });
+    });
+
+    it("saves the changes first on Save, naming an untitled design", async () => {
+      const { design, actions, store } = await started({ unsaved: ["save"], name: ["Draft"] });
+      design.change({ size: 2 });
+      await actions.create("Box");
+      expect((await names(store)).sort()).toEqual(["Box", "Draft"]);
+      const draft = (await store.list()).find(({ name }) => name === "Draft");
+      expect(draft).toBeDefined();
+      await expect(store.load(draft?.id ?? "")).resolves.toMatchObject({ text: sized(2) });
+    });
+
+    it("stops when saving the changes is cancelled", async () => {
+      const { design, actions, store } = await started({ unsaved: ["save"], name: [undefined] });
+      design.change({ size: 2 });
+      await actions.create("Box");
+      expect(await store.list()).toEqual([]);
+      expect(design.state().current).toBe(sized(2));
+    });
+
+    it("saves a named design's changes first on Save", async () => {
+      const { design, actions, store } = await started({ unsaved: ["save"] });
+      await actions.create("Box");
+      design.change({ size: 5 });
+      await actions.create("Lid");
+      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(5) });
+    });
+
+    it("replaces a design with the name, keeps both, or stops", async () => {
+      const { actions, store, asked } = await started({ taken: ["keep", "replace", "cancel"] });
+      await actions.create("Box");
+      await actions.create("Box");
+      expect(asked).toMatchObject([
+        { kind: "taken", purpose: "new", name: "Box", kept: "Box (2)" },
+      ]);
+      expect(await names(store)).toEqual(["Box (2)", "Box"]);
+      await actions.create("Box");
+      expect(await names(store)).toEqual(["Box", "Box (2)"]);
+      expect((await store.list()).map(({ id }) => id)).toEqual(["id-3", "id-2"]);
+      await actions.create("Box");
+      expect(await store.list()).toHaveLength(2);
+    });
+
+    it("stops when the names can't be listed", async () => {
+      const { storage, actions, design } = await started();
+      storage.refuse("SecurityError");
+      await actions.create("Box");
+      expect(design.state().problem).toMatch(/blocks storage/);
+    });
+  });
+
+  describe("open", () => {
+    it("opens a saved design, clearing the last problem", async () => {
+      const { design, actions, store, shown } = await started();
+      const record = await store.save({ name: "Box", text: sized(4) });
+      design.report("old news");
+      await actions.open(record.id);
+      expect(shown.at(-1)).toEqual({ size: 4 });
+      expect(design.state()).toMatchObject({ id: record.id, name: "Box", problem: undefined });
+    });
+
+    it("shows why a design can't be opened", async () => {
+      const { design, actions, store } = await started();
+      const record = await store.save({ name: "Box", text: "{}" });
+      await actions.open(record.id);
+      expect(design.state().problem).toBe("Could not open “Box”: That isn’t a thing.");
+      await actions.open("gone");
+      expect(design.state().problem).toMatch(/no longer saved/);
+      expect(design.state().id).toBeUndefined();
+    });
+
+    it("asks before losing changes", async () => {
+      const { design, actions, store } = await started({ unsaved: ["cancel"] });
+      const record = await store.save({ name: "Box", text: sized(4) });
+      design.change({ size: 2 });
+      await actions.open(record.id);
+      expect(design.state().id).toBeUndefined();
+    });
+
+    it("saves changes first with autosave on, without asking", async () => {
+      const { design, actions, store, asked } = await started();
+      await actions.create("Box");
+      const other = await store.save({ name: "Lid", text: sized(4) });
+      actions.setAutosave(true);
+      design.change({ size: 2 });
+      await actions.open(other.id);
+      expect(asked).toEqual([]);
+      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(2) });
+    });
+  });
+
+  describe("save", () => {
+    it("saves a named design's changes", async () => {
+      const { design, actions, store } = await started();
+      await actions.create("Box");
+      design.change({ size: 2 });
+      await actions.save();
+      expect(unsaved(design.state())).toBe(false);
+      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(2), version: 2 });
+    });
+
+    it("asks for an untitled design's name, offering the app's suggestion", async () => {
+      const app = { ...APP, suggestName: ({ size }: Thing) => `Size ${size}` };
+      const { design, actions, asked } = await started({ name: ["Box"] }, app);
+      design.change({ size: 2 });
+      await actions.save();
+      expect(asked).toMatchObject([{ kind: "name", name: "Size 2" }]);
+      expect(design.state()).toMatchObject({ name: "Box", saved: sized(2) });
+    });
+  });
+
+  describe("saveAs", () => {
+    it("saves a copy and opens it, the original keeping its last saved state", async () => {
+      const { design, actions, store } = await started();
+      await actions.create("Box");
+      design.change({ size: 2 });
+      await actions.saveAs("Copy");
+      expect(design.state()).toMatchObject({ id: "id-2", name: "Copy", saved: sized(2) });
+      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(1) });
+    });
+
+    it("replaces a design with the name or keeps both", async () => {
+      const { actions, store, asked } = await started({ taken: ["replace", "keep", "cancel"] });
+      await actions.create("Box");
+      await actions.saveAs("Box");
+      expect(asked).toMatchObject([{ kind: "taken", purpose: "saveAs" }]);
+      expect(await names(store)).toEqual(["Box"]);
+      await actions.saveAs("Box");
+      expect(await names(store)).toEqual(["Box (2)", "Box"]);
+      await actions.saveAs("Box");
+      expect(await store.list()).toHaveLength(2);
+    });
+
+    it("shows a store's refusal", async () => {
+      const { storage, design, actions } = await started();
+      storage.refuse("QuotaExceededError", "writes");
+      await actions.saveAs("Copy");
+      expect(design.state().problem).toMatch(/storage is full/);
+      expect(design.state().id).toBeUndefined();
+    });
+  });
+
+  describe("rename", () => {
+    it("renames the open design", async () => {
+      const { design, actions, store } = await started();
+      await actions.create("Box");
+      await actions.rename("Chest");
+      expect(design.state().name).toBe("Chest");
+      expect(await names(store)).toEqual(["Chest"]);
+      await actions.rename("Chest");
+      expect(await names(store)).toEqual(["Chest"]);
+    });
+
+    it("saves an untitled design under the name", async () => {
+      const { design, actions, store } = await started();
+      await actions.rename("Box");
+      expect(design.state()).toMatchObject({ id: "id-1", name: "Box" });
+      expect(await names(store)).toEqual(["Box"]);
+    });
+
+    it("replaces a design with the name, keeps both, or stops", async () => {
+      const { design, actions, store, asked } = await started({
+        taken: ["replace", "keep", "cancel"],
+      });
+      await store.save({ name: "Lid", text: sized(9) });
+      await store.save({ name: "Top", text: sized(9) });
+      await actions.create("Box");
+      await actions.rename("Lid");
+      expect(asked).toMatchObject([{ kind: "taken", purpose: "rename", kept: "Lid (2)" }]);
+      expect((await names(store)).sort()).toEqual(["Lid", "Top"]);
+      await actions.rename("Top");
+      expect(design.state().name).toBe("Top (2)");
+      await actions.rename("Top");
+      expect(design.state().name).toBe("Top (2)");
+    });
+  });
+
+  describe("remove", () => {
+    it("deletes another design, leaving the open one", async () => {
+      const { design, actions, store } = await started();
+      const other = await store.save({ name: "Lid", text: sized(9) });
+      await actions.create("Box");
+      await actions.remove(other.id);
+      expect(await names(store)).toEqual(["Box"]);
+      expect(design.state().name).toBe("Box");
+    });
+
+    it("deletes the open design and goes back to the defaults, asking before losing changes", async () => {
+      const { design, actions, store, shown } = await started({ unsaved: ["cancel", "discard"] });
+      await actions.create("Box");
+      design.change({ size: 3 });
+      await actions.remove("id-1");
+      expect(await names(store)).toEqual(["Box"]);
+      await actions.remove("id-1");
+      expect(await store.list()).toEqual([]);
+      expect(design.state()).toMatchObject({ id: undefined, name: "Untitled", saved: sized(1) });
+      expect(shown.at(-1)).toEqual(APP.defaults);
+    });
+  });
+
+  describe("list", () => {
+    it("lists saved designs, or gives undefined when it can't", async () => {
+      const { storage, actions, store } = await started();
+      await store.save({ name: "Box", text: sized(1) });
+      expect((await actions.list())?.map(({ name }) => name)).toEqual(["Box"]);
+      storage.refuse("SecurityError");
+      await expect(actions.list()).resolves.toBeUndefined();
+    });
+  });
+
+  describe("openFile", () => {
+    it("saves a design file under its name and opens it", async () => {
+      const { design, actions, store } = await started();
+      await actions.openFile(JSON.stringify({ size: 6 }, null, 2), "Box.json");
+      expect(design.state()).toMatchObject({ id: "id-1", name: "Box", saved: sized(6) });
+      await expect(store.load("id-1")).resolves.toMatchObject({ text: sized(6) });
+    });
+
+    it("opens the saved design when it is the same, and numbers a different one", async () => {
+      const { design, actions, store } = await started();
+      const box = await store.save({ name: "Box", text: sized(6) });
+      await actions.openFile(sized(6), "Box.json");
+      expect(design.state().id).toBe(box.id);
+      expect(await store.list()).toHaveLength(1);
+      await actions.openFile(sized(7), "Box.json");
+      expect(design.state().name).toBe("Box (2)");
+    });
+
+    it("shows why a file can't be opened, and asks before losing changes", async () => {
+      const { design, actions, store } = await started({ unsaved: ["cancel"] });
+      await actions.openFile("nope", "Box.json");
+      expect(design.state().problem).toMatch(/^Could not open Box\.json: /);
+      design.change({ size: 2 });
+      await actions.openFile(sized(6), "Box.json");
+      expect(await store.list()).toEqual([]);
+    });
+  });
+});

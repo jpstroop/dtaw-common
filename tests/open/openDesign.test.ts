@@ -224,6 +224,39 @@ describe("openDesign", () => {
     expect(design.state().problem).toBeUndefined();
   });
 
+  it("adopts the document open now as a saved design, dropping saves for the one before", async () => {
+    const { storage, design } = autosaving();
+    design.show({ size: 2 }, { id: "x", name: "Box" });
+    design.change({ size: 3 });
+    design.adopt({ id: "y", name: "Copy" }, sized(3));
+    expect(design.state()).toMatchObject({
+      id: "y",
+      name: "Copy",
+      saved: sized(3),
+      waiting: false,
+    });
+    expect(storage.items.get(openKey(APP.namespace))).toBe("y");
+    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
+    await expect(design.store.list()).resolves.toEqual([]);
+  });
+
+  it("remembers the design open on the last visit", () => {
+    const { storage, design } = openTestDesign();
+    expect(design.remembered()).toBeUndefined();
+    design.show({ size: 2 }, { id: "x", name: "Box" });
+    expect(design.remembered()).toBe("x");
+    storage.refuse("SecurityError");
+    expect(design.remembered()).toBeUndefined();
+    expect(design.state().problem).toMatch(/blocks storage/);
+  });
+
+  it("suggests Untitled, or the app's name for the document", () => {
+    expect(openTestDesign().design.suggestion()).toBe("Untitled");
+    const { design } = openTestDesign({ ...APP, suggestName: ({ size }) => `Size ${size}` });
+    design.change({ size: 7 });
+    expect(design.suggestion()).toBe("Size 7");
+  });
+
   it("notes a rename", () => {
     const { design } = openTestDesign();
     design.renamed("Lid");

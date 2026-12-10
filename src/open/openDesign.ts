@@ -45,6 +45,15 @@ export interface OpenDesign<D> {
     document: D,
     saved: { readonly id: string; readonly name: string } | undefined,
   ) => void;
+  /**
+   * Makes the document open now the saved design with this id and name, saved with this text, as
+   * Save as does: saves still to come for the design open before are dropped.
+   */
+  readonly adopt: (saved: { readonly id: string; readonly name: string }, text: string) => void;
+  /** The id of the design open on the last visit, or undefined when none is remembered. */
+  readonly remembered: () => string | undefined;
+  /** The name an untitled design is saved under: the app's suggestion, or "Untitled". */
+  readonly suggestion: () => string;
   /** Marks the design to start from as opened, letting autosave begin. */
   readonly ready: () => void;
   /**
@@ -102,6 +111,17 @@ export function openDesign<D>({
     setWaiting(false);
   };
 
+  const remember = (id: string | undefined): void => {
+    prefer(() => {
+      preferences.setOpenId(id);
+    });
+  };
+  const suggestion = (): string => app.suggestName?.(latest) ?? UNTITLED;
+  const leave = (): void => {
+    stopTimer();
+    serial += 1;
+  };
+
   const persist = async (mine: number, text: string): Promise<boolean> => {
     if (mine !== serial || text === state.saved) return true;
     dispatch({ type: "writing", by: 1 });
@@ -110,16 +130,14 @@ export function openDesign<D>({
       const name =
         id === undefined
           ? uniqueName(
-              app.suggestName?.(latest) ?? UNTITLED,
+              suggestion(),
               (await store.list()).map((record) => record.name),
             )
           : state.name;
       const record = await store.save({ id, name, text });
       if (mine === serial) {
         dispatch({ type: "saved", id: record.id, name: record.name, text });
-        prefer(() => {
-          preferences.setOpenId(record.id);
-        });
+        remember(record.id);
       }
       return true;
     } catch (err) {
@@ -172,8 +190,7 @@ export function openDesign<D>({
       schedule();
     },
     show: (document, saved) => {
-      stopTimer();
-      serial += 1;
+      leave();
       latest = document;
       dispatch({
         type: "opened",
@@ -181,11 +198,21 @@ export function openDesign<D>({
         name: saved?.name ?? UNTITLED,
         text: app.codec.serialize(document),
       });
-      prefer(() => {
-        preferences.setOpenId(saved?.id);
-      });
+      remember(saved?.id);
       show(document);
     },
+    adopt: ({ id, name }, text) => {
+      leave();
+      dispatch({ type: "saved", id, name, text });
+      remember(id);
+    },
+    remembered: () => {
+      const id = attempt(() => preferences.openId(), StoreError);
+      if (!(id instanceof StoreError)) return id;
+      refused(id);
+      return undefined;
+    },
+    suggestion,
     ready: () => {
       dispatch({ type: "ready" });
       schedule();
