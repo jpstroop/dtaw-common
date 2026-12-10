@@ -141,6 +141,36 @@ describe("Toolbar", () => {
     await opened("Untitled");
   });
 
+  it("opens a saved design from the Open dialog", async () => {
+    await shown();
+    click("New");
+    await named("New design", "Box", "Create");
+    await opened("Box");
+    click("New");
+    await named("New design", "Lid", "Create");
+    await opened("Lid");
+    click("Open");
+    await choose("Open design", "Open “Box”");
+    await opened("Box");
+    click("Open");
+    await choose("Open design", "Close");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the Open dialog under a question it leads to", async () => {
+    await shown();
+    click("New");
+    await named("New design", "Box", "Create");
+    await opened("Box");
+    click("Grow");
+    click("Open");
+    await choose("Open design", "Delete “Box”");
+    await choose("Delete design", "Delete");
+    await choose("Unsaved changes", "Don’t save");
+    await opened("Untitled");
+    expect(screen.getByRole("dialog", { name: "Open design" })).toBeTruthy();
+  });
+
   it("closes a name dialog on Cancel", async () => {
     await shown();
     click("New");

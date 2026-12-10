@@ -33,3 +33,5 @@ export { NameDialog } from "./components/NameDialog";
 export { TakenDialog } from "./components/NameDialog";
 export { Toolbar } from "./components/Toolbar";
 export { UnsavedPrompt } from "./components/UnsavedPrompt";
+export { FilePicker } from "./components/FilePicker";
+export { OpenDialog } from "./components/OpenDialog";

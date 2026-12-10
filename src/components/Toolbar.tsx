@@ -5,6 +5,7 @@ import type { SaveStatus } from "../open/openState";
 import type { NamePurpose } from "../open/question";
 import { DeleteDialog } from "./DeleteDialog";
 import { NameDialog } from "./NameDialog";
+import { OpenDialog } from "./OpenDialog";
 import { TakenDialog } from "./NameDialog";
 import { UnsavedPrompt } from "./UnsavedPrompt";
 
@@ -17,6 +18,7 @@ const STATUS: Readonly<Record<SaveStatus, string>> = {
 type Asking =
   | { readonly kind: "idle" }
   | { readonly kind: "naming"; readonly purpose: NamePurpose }
+  | { readonly kind: "opening" }
   | { readonly kind: "deleting"; readonly id: string; readonly name: string };
 
 const IDLE: Asking = { kind: "idle" };
@@ -45,7 +47,7 @@ function ToolButton({
 }
 
 /**
- * The file actions for the open design: New, Save (grayed out while autosave is on or nothing
+ * The file actions for the open design: New, Open, Save (grayed out while autosave is on or nothing
  * has changed), Save as, Rename and Delete, an Autosave checkbox, the open design's name with a
  * mark while it has unsaved changes, and whether it is saved. It shows the dialogs these ask with,
  * and any question the storage is waiting on.
@@ -60,7 +62,7 @@ export function Toolbar({ storage }: { readonly storage: DesignStorage }): JSX.E
   const naming = (purpose: NamePurpose): void => {
     setAsking({ kind: "naming", purpose });
   };
-  const dialog = (): JSX.Element | undefined => {
+  const questionDialog = (): JSX.Element | undefined => {
     switch (question?.kind) {
       case "unsaved":
         return <UnsavedPrompt question={question} />;
@@ -79,11 +81,15 @@ export function Toolbar({ storage }: { readonly storage: DesignStorage }): JSX.E
           />
         );
       case undefined:
-        break;
+        return undefined;
     }
+  };
+  const actionDialog = (): JSX.Element | undefined => {
     switch (asking.kind) {
       case "idle":
         return undefined;
+      case "opening":
+        return <OpenDialog storage={storage} onClose={idle} />;
       case "naming": {
         const { purpose } = asking;
         return (
@@ -122,6 +128,13 @@ export function Toolbar({ storage }: { readonly storage: DesignStorage }): JSX.E
           title={`Start a new ${singular}`}
           onClick={() => {
             naming("new");
+          }}
+        />
+        <ToolButton
+          label="Open"
+          title={`Open a saved ${singular} or a file`}
+          onClick={() => {
+            setAsking({ kind: "opening" });
           }}
         />
         <ToolButton
@@ -191,7 +204,8 @@ export function Toolbar({ storage }: { readonly storage: DesignStorage }): JSX.E
           {problem}
         </p>
       )}
-      {dialog()}
+      {actionDialog()}
+      {questionDialog()}
     </div>
   );
 }

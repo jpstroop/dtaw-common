@@ -3,7 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { browserPreferences } from "../src/index";
 import { DeleteDialog } from "../src/index";
+import { FilePicker } from "../src/index";
 import { NameDialog } from "../src/index";
+import { OpenDialog } from "../src/index";
 import { TakenDialog } from "../src/index";
 import { Toolbar } from "../src/index";
 import { UnsavedPrompt } from "../src/index";
@@ -19,7 +21,9 @@ describe("the public API", () => {
     const parts: ReadonlyArray<unknown> = [
       browserPreferences,
       DeleteDialog,
+      FilePicker,
       NameDialog,
+      OpenDialog,
       TakenDialog,
       Toolbar,
       UnsavedPrompt,
