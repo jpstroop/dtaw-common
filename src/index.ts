@@ -27,6 +27,7 @@ export { TakenDialog } from "./components/NameDialog";
 export { UnsavedPrompt } from "./components/UnsavedPrompt";
 export { DeleteDialog } from "./components/DeleteDialog";
 export { FilePicker } from "./components/FilePicker";
+export { unreadable } from "./components/FilePicker";
 
 export { StoreError } from "./store/storeError";
 export type { DesignEntry } from "./store/designStore";

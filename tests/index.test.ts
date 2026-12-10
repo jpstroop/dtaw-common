@@ -15,6 +15,7 @@ import { browserStore } from "../src/index";
 import { localStorageArea } from "../src/index";
 import { StoreError } from "../src/index";
 import { uniqueName } from "../src/index";
+import { unreadable } from "../src/index";
 import { UNTITLED } from "../src/index";
 import { useDesignStorage } from "../src/index";
 
@@ -35,6 +36,7 @@ describe("the public API", () => {
       localStorageArea,
       StoreError,
       uniqueName,
+      unreadable,
       UNTITLED,
       useDesignStorage,
     ];
