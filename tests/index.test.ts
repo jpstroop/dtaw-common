@@ -2,6 +2,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { browserPreferences } from "../src/index";
+import { DeleteDialog } from "../src/index";
+import { NameDialog } from "../src/index";
+import { TakenDialog } from "../src/index";
+import { Toolbar } from "../src/index";
+import { UnsavedPrompt } from "../src/index";
 import { browserStore } from "../src/index";
 import { localStorageArea } from "../src/index";
 import { StoreError } from "../src/index";
@@ -13,6 +18,11 @@ describe("the public API", () => {
   it("exports each part", () => {
     const parts: ReadonlyArray<unknown> = [
       browserPreferences,
+      DeleteDialog,
+      NameDialog,
+      TakenDialog,
+      Toolbar,
+      UnsavedPrompt,
       browserStore,
       localStorageArea,
       StoreError,

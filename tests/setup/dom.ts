@@ -1,8 +1,8 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
-import { memoryStorage } from "../support/memoryStorage";
+import { pageStorage } from "../support/pageStorage";
 
-const storage = memoryStorage();
+const storage = pageStorage;
 Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
 Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
 

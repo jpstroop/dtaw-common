@@ -26,15 +26,63 @@ export function nameTitle(purpose: NamePurpose, { singular }: Words): string {
 }
 
 /**
+ * Asks whether to replace the design that has a name already taken, or keep both and number the
+ * new name. Escape cancels.
+ */
+export function TakenDialog({
+  words,
+  question,
+}: {
+  readonly words: Words;
+  readonly question: TakenQuestion;
+}): JSX.Element {
+  const { purpose, name, kept, answer } = question;
+  return (
+    <Modal
+      className="dtaw-name-dialog"
+      title={nameTitle(purpose, words)}
+      onCancel={() => {
+        answer("cancel");
+      }}
+    >
+      <p className="dtaw-dialog-text">
+        There’s already a {words.singular} named “{name}”. Replace it, or keep both and name this
+        one “{kept}”?
+      </p>
+      <Choices
+        choices={[
+          {
+            label: "Replace",
+            choose: () => {
+              answer("replace");
+            },
+          },
+          {
+            label: "Keep both",
+            choose: () => {
+              answer("keep");
+            },
+          },
+          {
+            label: "Cancel",
+            choose: () => {
+              answer("cancel");
+            },
+          },
+        ]}
+      />
+    </Modal>
+  );
+}
+
+/**
  * Asks for a design's name for New, Save as or Rename: a name field that opens with its text
- * selected, refusing an empty name. Given a name that's taken, it asks instead whether to replace
- * the design that has it or keep both.
+ * selected, refusing an empty name.
  */
 export function NameDialog({
   words,
   purpose,
   name,
-  taken,
   onSubmit,
   onCancel,
 }: {
@@ -42,51 +90,12 @@ export function NameDialog({
   readonly purpose: NamePurpose;
   /** The name the field starts with. */
   readonly name: string;
-  readonly taken?: TakenQuestion | undefined;
   readonly onSubmit: (name: string) => void;
   readonly onCancel: () => void;
 }): JSX.Element {
   const [draft, setDraft] = useState(name);
   const fieldId = useId();
   const trimmed = draft.trim();
-  if (taken !== undefined) {
-    return (
-      <Modal
-        className="dtaw-name-dialog"
-        title={nameTitle(purpose, words)}
-        onCancel={() => {
-          taken.answer("cancel");
-        }}
-      >
-        <p className="dtaw-dialog-text">
-          There’s already a {words.singular} named “{taken.name}”. Replace it, or keep both and name
-          this one “{taken.kept}”?
-        </p>
-        <Choices
-          choices={[
-            {
-              label: "Replace",
-              choose: () => {
-                taken.answer("replace");
-              },
-            },
-            {
-              label: "Keep both",
-              choose: () => {
-                taken.answer("keep");
-              },
-            },
-            {
-              label: "Cancel",
-              choose: () => {
-                taken.answer("cancel");
-              },
-            },
-          ]}
-        />
-      </Modal>
-    );
-  }
   return (
     <Modal className="dtaw-name-dialog" title={nameTitle(purpose, words)} onCancel={onCancel}>
       <form

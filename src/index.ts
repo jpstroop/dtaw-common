@@ -28,3 +28,8 @@ export type { DesignActions } from "./open/designActions";
 export { useDesignStorage } from "./hook/useDesignStorage";
 export type { DesignStorage } from "./hook/useDesignStorage";
 export type { DesignStorageOptions } from "./hook/useDesignStorage";
+export { DeleteDialog } from "./components/DeleteDialog";
+export { NameDialog } from "./components/NameDialog";
+export { TakenDialog } from "./components/NameDialog";
+export { Toolbar } from "./components/Toolbar";
+export { UnsavedPrompt } from "./components/UnsavedPrompt";
