@@ -1,0 +1,127 @@
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { useSyncExternalStore } from "react";
+import type { DesignApp } from "../app/designApp";
+import type { Words } from "../app/words";
+import type { DesignActions } from "../open/designActions";
+import { designActions } from "../open/designActions";
+import { openDesign } from "../open/openDesign";
+import type { SaveStatus } from "../open/openState";
+import { saveStatus } from "../open/openState";
+import { unsaved } from "../open/openState";
+import type { Question } from "../open/question";
+import type { Preferences } from "../preferences/preferences";
+import { browserPreferences } from "../preferences/preferences";
+import { localStorageArea } from "../store/browserStorage";
+import { browserStore } from "../store/browserStore";
+import type { DesignStore } from "../store/designStore";
+
+/** What {@link useDesignStorage} needs: the app, its document, and where designs are kept. */
+export interface DesignStorageOptions<D> {
+  readonly app: DesignApp<D>;
+  /** The app's document as it is now. */
+  readonly document: D;
+  /** Shows a document in the app. */
+  readonly setDocument: (document: D) => void;
+  /** Where designs are saved; the browser's local storage when left out. */
+  readonly store?: DesignStore;
+  /** Where preferences are kept; the browser's local storage when left out. */
+  readonly preferences?: Preferences;
+}
+
+/** The open design as the app shows it, and what can be done with designs. */
+export interface DesignStorage extends Omit<DesignActions, "start"> {
+  /** What the app calls its designs. */
+  readonly words: Words;
+  /** Whether the design to start from has been opened. */
+  readonly ready: boolean;
+  /** The open design's id, or undefined while it is untitled. */
+  readonly id: string | undefined;
+  /** The open design's name, "Untitled" while it is untitled. */
+  readonly name: string;
+  /** Whether the open design has changed since it was saved or opened. */
+  readonly unsaved: boolean;
+  readonly status: SaveStatus;
+  /** What went wrong last, while it stands. */
+  readonly problem: string | undefined;
+  readonly autosave: boolean;
+  /** The question waiting for the user's answer. */
+  readonly question: Question | undefined;
+}
+
+/**
+ * Keeps the app's document as the open design: reopens the design open on the last visit, or the
+ * app's defaults untitled; follows each change, saving it when autosave is on; and saves any
+ * change waiting when the page is hidden.
+ */
+export function useDesignStorage<D>({
+  app,
+  document,
+  setDocument,
+  store,
+  preferences,
+}: DesignStorageOptions<D>): DesignStorage {
+  const shown = useRef(setDocument);
+  useEffect(() => {
+    shown.current = setDocument;
+  }, [setDocument]);
+  const [{ design, actions }] = useState(() => {
+    const opened = openDesign({
+      app,
+      store: store ?? browserStore(localStorageArea, app),
+      preferences: preferences ?? browserPreferences(localStorageArea, app),
+      show: (next) => {
+        shown.current(next);
+      },
+    });
+    return { design: opened, actions: designActions(opened) };
+  });
+  const state = useSyncExternalStore(design.subscribe, design.state);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void actions.start();
+  }, [actions]);
+
+  useEffect(() => {
+    design.change(document);
+  }, [design, document]);
+
+  useEffect(() => {
+    const flush = (): void => {
+      void design.flush();
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [design]);
+
+  return useMemo(
+    () => ({
+      words: app.words,
+      ready: state.ready,
+      id: state.id,
+      name: state.name,
+      unsaved: unsaved(state),
+      status: saveStatus(state),
+      problem: state.problem,
+      autosave: state.autosave,
+      question: state.question,
+      create: actions.create,
+      open: actions.open,
+      save: actions.save,
+      saveAs: actions.saveAs,
+      rename: actions.rename,
+      remove: actions.remove,
+      setAutosave: actions.setAutosave,
+      list: actions.list,
+      openFile: actions.openFile,
+    }),
+    [app.words, state, actions],
+  );
+}

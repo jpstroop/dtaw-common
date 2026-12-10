@@ -24,3 +24,7 @@ export type { UnsavedAnswer } from "./open/question";
 export type { UnsavedQuestion } from "./open/question";
 export type { SaveStatus } from "./open/openState";
 export { UNTITLED } from "./open/openState";
+export type { DesignActions } from "./open/designActions";
+export { useDesignStorage } from "./hook/useDesignStorage";
+export type { DesignStorage } from "./hook/useDesignStorage";
+export type { DesignStorageOptions } from "./hook/useDesignStorage";

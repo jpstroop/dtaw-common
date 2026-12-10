@@ -7,6 +7,7 @@ import { localStorageArea } from "../src/index";
 import { StoreError } from "../src/index";
 import { uniqueName } from "../src/index";
 import { UNTITLED } from "../src/index";
+import { useDesignStorage } from "../src/index";
 
 describe("the public API", () => {
   it("exports each part", () => {
@@ -17,6 +18,7 @@ describe("the public API", () => {
       StoreError,
       uniqueName,
       UNTITLED,
+      useDesignStorage,
     ];
     expect(parts.every((part) => part !== undefined)).toBe(true);
   });
