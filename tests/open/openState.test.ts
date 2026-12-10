@@ -12,10 +12,10 @@ import type { Question } from "../../src/open/question";
 const START = initialState("a", false);
 
 describe("openState", () => {
-  it("starts untitled, unchanged and not ready", () => {
+  it("starts untitled, unchanged, not saved and not ready", () => {
     expect(START).toMatchObject({ ready: false, id: undefined, name: UNTITLED, saved: "a" });
     expect(unsaved(START)).toBe(false);
-    expect(saveStatus(START)).toBe("saved");
+    expect(saveStatus(START)).toBe("not-saved");
   });
 
   it("opens a design, replacing what was there", () => {
@@ -33,6 +33,7 @@ describe("openState", () => {
     const saved = openReducer(changed, { type: "saved", id: "x", name: "Box", text: "b" });
     expect(saved).toMatchObject({ id: "x", name: "Box", problem: undefined });
     expect(unsaved(saved)).toBe(false);
+    expect(saveStatus(saved)).toBe("saved");
   });
 
   it("is saving while autosave waits or a save is under way", () => {

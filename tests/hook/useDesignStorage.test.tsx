@@ -32,7 +32,7 @@ describe("useDesignStorage", () => {
       id: undefined,
       name: "Untitled",
       unsaved: false,
-      status: "saved",
+      status: "not-saved",
       problem: undefined,
       autosave: false,
       question: undefined,

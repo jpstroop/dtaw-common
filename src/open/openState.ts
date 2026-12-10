@@ -101,8 +101,8 @@ export function unsaved(state: OpenState): boolean {
   return state.current !== state.saved;
 }
 
-/** Whether the open design is kept as it stands. */
+/** Whether the open design is kept as it stands; an untitled design is never saved. */
 export function saveStatus(state: OpenState): SaveStatus {
   if (state.writing > 0 || state.waiting) return "saving";
-  return unsaved(state) ? "not-saved" : "saved";
+  return state.id === undefined || unsaved(state) ? "not-saved" : "saved";
 }

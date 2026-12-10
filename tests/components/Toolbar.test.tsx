@@ -47,9 +47,9 @@ async function opened(name: string): Promise<void> {
 }
 
 describe("Toolbar", () => {
-  it("starts untitled and saved, with nothing to save, rename or delete", async () => {
+  it("starts untitled and not saved, with nothing to save, rename or delete", async () => {
     await shown();
-    expect(status()).toBe("Saved");
+    expect(status()).toBe("Not saved");
     expect(screen.queryByRole("img", { name: "Unsaved changes" })).toBeNull();
     expect(["Save", "Rename", "Delete"].map((name) => button(name).disabled)).toEqual([
       true,
