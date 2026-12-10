@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Words } from "../app/words";
 import type { NamePurpose } from "../open/question";
 import type { TakenQuestion } from "../open/question";
+import { Choices } from "./Choices";
 import { Modal } from "./Modal";
 
 const SUBMIT: Readonly<Record<NamePurpose, string>> = {
@@ -61,35 +62,28 @@ export function NameDialog({
           There’s already a {words.singular} named “{taken.name}”. Replace it, or keep both and name
           this one “{taken.kept}”?
         </p>
-        <div className="dtaw-dialog-buttons">
-          <button
-            type="button"
-            className="dtaw-button"
-            onClick={() => {
-              taken.answer("replace");
-            }}
-          >
-            Replace
-          </button>
-          <button
-            type="button"
-            className="dtaw-button"
-            onClick={() => {
-              taken.answer("keep");
-            }}
-          >
-            Keep both
-          </button>
-          <button
-            type="button"
-            className="dtaw-button"
-            onClick={() => {
-              taken.answer("cancel");
-            }}
-          >
-            Cancel
-          </button>
-        </div>
+        <Choices
+          choices={[
+            {
+              label: "Replace",
+              choose: () => {
+                taken.answer("replace");
+              },
+            },
+            {
+              label: "Keep both",
+              choose: () => {
+                taken.answer("keep");
+              },
+            },
+            {
+              label: "Cancel",
+              choose: () => {
+                taken.answer("cancel");
+              },
+            },
+          ]}
+        />
       </Modal>
     );
   }
