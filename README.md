@@ -65,7 +65,7 @@ export function App() {
 
 `readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a button that renames the design when clicked. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"not-saved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
 
-New asks about unsaved changes, then for a name, and opens the app's defaults under it. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on.
+New asks about unsaved changes, then for a name, and opens the app's defaults under it, or its `blank` document when it gives one, such as an empty drawing where the app opens with a sample. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on.
 
 To send a file, such as a drawing, through the same target as backups:
 
