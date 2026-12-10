@@ -4,14 +4,16 @@ import { it } from "vitest";
 import { browserStore } from "../../src/store/browserStore";
 import { documentKey } from "../../src/store/browserStore";
 import { indexKey } from "../../src/store/browserStore";
+import type { DesignStore } from "../../src/store/designStore";
 import { StoreError } from "../../src/store/storeError";
 import { fixedClock } from "../support/memoryStorage";
 import { memoryStorage } from "../support/memoryStorage";
+import type { MemoryStorage } from "../support/memoryStorage";
 import { WORDS } from "../support/memoryStorage";
 
 const NAMESPACE = "test-tool";
 
-function setUp() {
+function setUp(): { readonly storage: MemoryStorage; readonly store: DesignStore } {
   const storage = memoryStorage();
   return {
     storage,

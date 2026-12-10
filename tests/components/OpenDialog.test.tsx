@@ -8,9 +8,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import { downloadFile } from "../../src/files/download";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
+import type { DesignStore } from "../../src/store/designStore";
 import { file } from "../support/files";
 import { pick } from "../support/files";
 import { pageStorage } from "../support/pageStorage";
@@ -20,9 +22,9 @@ import { TestOpenDialog } from "../support/TestOpenDialog";
 
 vi.mock("../../src/files/download", () => ({ downloadFile: vi.fn() }));
 
-const store = () => browserStore(pageStorage, APP);
+const store = (): DesignStore => browserStore(pageStorage, APP);
 
-async function shown() {
+async function shown(): Promise<{ readonly onClose: Mock; readonly dialog: HTMLElement }> {
   const onClose = vi.fn();
   render(<TestOpenDialog onClose={onClose} />);
   const dialog = await screen.findByRole("dialog", { name: "Open design" });

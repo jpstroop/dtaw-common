@@ -7,13 +7,14 @@ import { backupFileName } from "../../src/backup/backup";
 import { restoreEntries } from "../../src/backup/backup";
 import { restoreMessage } from "../../src/backup/backup";
 import { browserStore } from "../../src/store/browserStore";
+import type { DesignStore } from "../../src/store/designStore";
 import { fixedClock } from "../support/memoryStorage";
 import { memoryStorage } from "../support/memoryStorage";
 import { WORDS } from "../support/memoryStorage";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
 
-function store() {
+function store(): DesignStore {
   return browserStore(memoryStorage(), { ...APP, ...fixedClock() });
 }
 
@@ -49,7 +50,7 @@ describe("backupEntries", () => {
     const odd: unknown = "odd";
     const codec = {
       ...APP.codec,
-      parse: () => {
+      parse: (): never => {
         throw odd;
       },
     };

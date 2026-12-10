@@ -1,5 +1,6 @@
 import { act } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
+import type { RenderHookResult } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -14,8 +15,9 @@ import { memoryStorage } from "../support/memoryStorage";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
 import { useTestApp } from "../support/useTestApp";
+import type { TestApp } from "../support/useTestApp";
 
-async function started() {
+async function started(): Promise<RenderHookResult<TestApp, unknown>> {
   const rendered = renderHook(() => useTestApp(), { reactStrictMode: true });
   await waitFor(() => {
     expect(rendered.result.current.storage.ready).toBe(true);

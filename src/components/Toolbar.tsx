@@ -149,7 +149,7 @@ export function Toolbar<D>({
           onClick={
             autosave || !unsaved
               ? undefined
-              : () => {
+              : (): void => {
                   void storage.save();
                 }
           }
@@ -167,7 +167,7 @@ export function Toolbar<D>({
           onClick={
             id === undefined
               ? undefined
-              : () => {
+              : (): void => {
                   naming("rename");
                 }
           }
@@ -178,7 +178,7 @@ export function Toolbar<D>({
           onClick={
             id === undefined
               ? undefined
-              : () => {
+              : (): void => {
                   setAsking({ kind: "deleting", id, name });
                 }
           }

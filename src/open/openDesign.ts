@@ -183,13 +183,13 @@ export function openDesign<D>({
         listeners.delete(listener);
       };
     },
-    change: (document) => {
+    change: (document): void => {
       latest = document;
       const text = app.codec.serialize(document);
       if (text !== state.current) dispatch({ type: "changed", text });
       schedule();
     },
-    show: (document, saved) => {
+    show: (document, saved): void => {
       leave();
       latest = document;
       dispatch({
@@ -201,41 +201,41 @@ export function openDesign<D>({
       remember(saved?.id);
       show(document);
     },
-    adopt: ({ id, name }, text) => {
+    adopt: ({ id, name }, text): void => {
       leave();
       dispatch({ type: "saved", id, name, text });
       remember(id);
     },
-    remembered: () => {
+    remembered: (): string | undefined => {
       const id = attempt(() => preferences.openId(), StoreError);
       if (!(id instanceof StoreError)) return id;
       refused(id);
       return undefined;
     },
     suggestion,
-    ready: () => {
+    ready: (): void => {
       dispatch({ type: "ready" });
       schedule();
     },
     write,
-    flush: async () => {
+    flush: async (): Promise<void> => {
       if (state.autosave) await write();
       else await writes;
     },
-    setAutosave: (on) => {
+    setAutosave: (on): void => {
       prefer(() => {
         preferences.setAutosave(on);
       });
       dispatch({ type: "autosave", on });
       schedule();
     },
-    renamed: (name) => {
+    renamed: (name): void => {
       dispatch({ type: "renamed", name });
     },
-    report: (problem) => {
+    report: (problem): void => {
       dispatch({ type: "problem", problem });
     },
-    run: async (work) => {
+    run: async <T>(work: () => Promise<T>): Promise<T | undefined> => {
       try {
         return await work();
       } catch (err) {

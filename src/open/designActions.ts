@@ -158,7 +158,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     };
 
   return {
-    start: async () => {
+    start: async (): Promise<void> => {
       const opened = await design.run(async () => {
         const remembered = design.remembered();
         const record = (await store.list()).find(({ id }) => id === remembered);
@@ -237,7 +237,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
             : await store.save({
                 name: uniqueName(
                   name,
-                  records.map((record) => record.name),
+                  records.map((saved) => saved.name),
                 ),
                 text: normalized,
               });

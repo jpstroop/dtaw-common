@@ -24,19 +24,19 @@ export function memoryStorage(): MemoryStorage {
   };
   return {
     items,
-    refuse: (name, writes) => {
+    refuse: (name, writes): void => {
       refusal = name;
       readable = writes !== undefined;
     },
-    getItem: (key) => {
+    getItem: (key): string | null => {
       if (!readable) check();
       return items.get(key) ?? null;
     },
-    setItem: (key, value) => {
+    setItem: (key, value): void => {
       check();
       items.set(key, value);
     },
-    removeItem: (key) => {
+    removeItem: (key): void => {
       check();
       items.delete(key);
     },
@@ -48,11 +48,11 @@ export function fixedClock(): { readonly newId: () => string; readonly now: () =
   let ids = 0;
   let minutes = 0;
   return {
-    newId: () => {
+    newId: (): string => {
       ids += 1;
       return `id-${ids}`;
     },
-    now: () => {
+    now: (): string => {
       minutes += 1;
       return new Date(Date.UTC(2026, 11, 1, 10, minutes)).toISOString();
     },
