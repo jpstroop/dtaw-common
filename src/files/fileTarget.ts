@@ -8,7 +8,7 @@ export interface ExportFile {
   readonly type: string;
 }
 
-/** Where exported files are saved. It rejects when the file can't be saved. */
+/** Where exported files are saved. It rejects with a `StoreError` when a file can't be saved. */
 export interface FileTarget {
   readonly save: (file: ExportFile) => Promise<void>;
 }

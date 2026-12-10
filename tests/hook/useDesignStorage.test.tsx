@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { useState } from "react";
+import type { FileTarget } from "../../src/files/fileTarget";
 import { useDesignStorage } from "../../src/hook/useDesignStorage";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
@@ -89,6 +90,30 @@ describe("useDesignStorage", () => {
     expect(result.current.storage.autosave).toBe(true);
     const listed = await result.current.storage.list();
     expect(listed?.map(({ name }) => name)).toEqual(["Four", "Top"]);
+  });
+
+  it("backs up through the file target given, and restores", async () => {
+    const save = vi.fn<FileTarget["save"]>(() => Promise.resolve());
+    const { result } = renderHook(() => {
+      const [document, setDocument] = useState(APP.defaults);
+      return useDesignStorage({ app: APP, document, setDocument, target: { save } });
+    });
+    await waitFor(() => {
+      expect(result.current.ready).toBe(true);
+    });
+    const text = APP.backup.serialize([
+      { name: "Box", saved: "2026-01-01T00:00:00.000Z", document: { size: 2 } },
+    ]);
+    await expect(act(() => result.current.restore(text, "backup.json"))).resolves.toBe(
+      "Added 1 design: “Box”.",
+    );
+    expect(result.current.name).toBe("Box");
+    await act(() => result.current.backUp());
+    expect(save).toHaveBeenCalledWith({
+      name: "test-tool-backup.json",
+      contents: text,
+      type: "application/json",
+    });
   });
 
   it("reopens the design open on the last visit, from the store given", async () => {

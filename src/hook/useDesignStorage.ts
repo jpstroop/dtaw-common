@@ -5,6 +5,10 @@ import { useState } from "react";
 import { useSyncExternalStore } from "react";
 import type { DesignApp } from "../app/designApp";
 import type { Words } from "../app/words";
+import type { BackupActions } from "../backup/backupActions";
+import { backupActions } from "../backup/backupActions";
+import type { FileTarget } from "../files/fileTarget";
+import { downloadTarget } from "../files/fileTarget";
 import type { DesignActions } from "../open/designActions";
 import { designActions } from "../open/designActions";
 import { openDesign } from "../open/openDesign";
@@ -30,10 +34,12 @@ export interface DesignStorageOptions<D> {
   readonly store?: DesignStore;
   /** Where preferences are kept; the browser's local storage when left out. */
   readonly preferences?: Preferences;
+  /** Where backups are saved; downloaded when left out. */
+  readonly target?: FileTarget;
 }
 
 /** The open design as the app shows it, and what can be done with designs. */
-export interface DesignStorage extends Omit<DesignActions, "start"> {
+export interface DesignStorage extends Omit<DesignActions, "start">, BackupActions {
   /** What the app calls its designs. */
   readonly words: Words;
   /** Whether the design to start from has been opened. */
@@ -64,12 +70,13 @@ export function useDesignStorage<D>({
   setDocument,
   store,
   preferences,
+  target,
 }: DesignStorageOptions<D>): DesignStorage {
   const shown = useRef(setDocument);
   useEffect(() => {
     shown.current = setDocument;
   }, [setDocument]);
-  const [{ design, actions }] = useState(() => {
+  const [{ design, actions, backups }] = useState(() => {
     const opened = openDesign({
       app,
       store: store ?? browserStore(localStorageArea, app),
@@ -78,7 +85,12 @@ export function useDesignStorage<D>({
         shown.current(next);
       },
     });
-    return { design: opened, actions: designActions(opened) };
+    const acting = designActions(opened);
+    return {
+      design: opened,
+      actions: acting,
+      backups: backupActions(opened, acting, target ?? downloadTarget),
+    };
   });
   const state = useSyncExternalStore(design.subscribe, design.state);
   const started = useRef(false);
@@ -124,7 +136,9 @@ export function useDesignStorage<D>({
       setAutosave: actions.setAutosave,
       list: actions.list,
       openFile: actions.openFile,
+      backUp: backups.backUp,
+      restore: backups.restore,
     }),
-    [app.words, state, actions],
+    [app.words, state, actions, backups],
   );
 }

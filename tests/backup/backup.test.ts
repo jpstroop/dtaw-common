@@ -1,0 +1,95 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { BackupError } from "../../src/backup/backup";
+import { backupEntries } from "../../src/backup/backup";
+import { backupFileName } from "../../src/backup/backup";
+import { restoreEntries } from "../../src/backup/backup";
+import { restoreMessage } from "../../src/backup/backup";
+import { browserStore } from "../../src/store/browserStore";
+import { fixedClock } from "../support/memoryStorage";
+import { memoryStorage } from "../support/memoryStorage";
+import { WORDS } from "../support/memoryStorage";
+import { APP } from "../support/testApp";
+import { sized } from "../support/testApp";
+
+function store() {
+  return browserStore(memoryStorage(), { ...APP, ...fixedClock() });
+}
+
+describe("backupFileName", () => {
+  it("names the backup after the namespace", () => {
+    expect(backupFileName("dovetail-designer")).toBe("dovetail-designer-backup.json");
+  });
+});
+
+describe("backupEntries", () => {
+  it("gives every saved design, the most recently saved first", async () => {
+    const saved = store();
+    await saved.save({ name: "Box", text: sized(2) });
+    await saved.save({ name: "Lid", text: sized(3) });
+    expect(await backupEntries(saved, APP.codec)).toEqual([
+      { name: "Lid", saved: "2026-12-01T10:02:00.000Z", document: { size: 3 } },
+      { name: "Box", saved: "2026-12-01T10:01:00.000Z", document: { size: 2 } },
+    ]);
+  });
+
+  it("names a design that can't be read", async () => {
+    const saved = store();
+    await saved.save({ name: "Box", text: "{}" });
+    await expect(backupEntries(saved, APP.codec)).rejects.toThrow(BackupError);
+    await expect(backupEntries(saved, APP.codec)).rejects.toThrow(
+      /^“Box” can’t be read: That isn’t a thing\.$/,
+    );
+  });
+
+  it("lets an error that isn't an Error through", async () => {
+    const saved = store();
+    await saved.save({ name: "Box", text: "{}" });
+    const odd: unknown = "odd";
+    const codec = {
+      ...APP.codec,
+      parse: () => {
+        throw odd;
+      },
+    };
+    await expect(backupEntries(saved, codec)).rejects.toBe("odd");
+  });
+});
+
+describe("restoreEntries", () => {
+  it("adds designs with their times, skipping those saved and numbering taken names", async () => {
+    const saved = store();
+    await saved.save({ name: "Box", text: sized(2) });
+    await saved.save({ name: "Lid", text: sized(3) });
+    const report = await restoreEntries(saved, APP.codec, [
+      { name: "Box", saved: "2020-01-01T00:00:00.000Z", document: { size: 2 } },
+      { name: "Lid", saved: "2020-01-01T00:00:00.000Z", document: { size: 9 } },
+      { name: "Top", saved: "2020-01-02T00:00:00.000Z", document: { size: 4 } },
+      { name: "Top", saved: "2020-01-02T00:00:00.000Z", document: { size: 4 } },
+    ]);
+    expect(report).toEqual({ added: ["Lid (2)", "Top"], skipped: ["Box", "Top"] });
+    const top = (await saved.list()).find(({ name }) => name === "Top");
+    expect(top?.saved).toBe("2020-01-02T00:00:00.000Z");
+  });
+});
+
+describe("restoreMessage", () => {
+  it("names up to three designs added and skipped, in the app's words", () => {
+    expect(restoreMessage({ added: [], skipped: [] }, WORDS)).toBe("The file holds no designs.");
+    expect(restoreMessage({ added: ["Box"], skipped: [] }, WORDS)).toBe("Added 1 design: “Box”.");
+    expect(restoreMessage({ added: ["A", "B"], skipped: ["C"] }, WORDS)).toBe(
+      "Added 2 designs: “A” and “B”. Skipped 1 design already saved: “C”.",
+    );
+    expect(restoreMessage({ added: [], skipped: ["A", "B", "C"] }, WORDS)).toBe(
+      "No designs added. Skipped 3 designs already saved: “A”, “B”, and “C”.",
+    );
+  });
+
+  it("counts more than three", () => {
+    const four = ["A", "B", "C", "D"];
+    expect(restoreMessage({ added: four, skipped: four }, WORDS)).toBe(
+      "Added 4 designs. Skipped 4 already saved.",
+    );
+  });
+});

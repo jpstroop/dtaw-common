@@ -38,3 +38,4 @@ export { OpenDialog } from "./components/OpenDialog";
 export { downloadTarget } from "./files/fileTarget";
 export type { ExportFile } from "./files/fileTarget";
 export type { FileTarget } from "./files/fileTarget";
+export type { BackupActions } from "./backup/backupActions";

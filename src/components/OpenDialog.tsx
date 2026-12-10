@@ -38,7 +38,8 @@ const SAVED_AT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeS
 
 /**
  * Lists the saved designs, the most recently saved first with when each was saved, to open or
- * delete one, and opens a design file. Close or Escape calls `onClose`, as opening a design does.
+ * delete one; opens a design file; and backs up every saved design or restores a backup. Close or
+ * Escape calls `onClose`, as opening a design does.
  */
 export function OpenDialog({
   storage,
@@ -53,6 +54,9 @@ export function OpenDialog({
   const refresh = async (): Promise<void> => {
     const listed = await list();
     if (listed !== undefined) dispatch({ type: "listed", records: listed });
+  };
+  const cantRead = (fileName: string): void => {
+    dispatch({ type: "note", note: unreadable(fileName) });
   };
   useEffect(() => {
     void refresh();
@@ -113,9 +117,28 @@ export function OpenDialog({
             onClose();
             void storage.openFile(text, fileName);
           }}
-          onUnreadable={(fileName) => {
-            dispatch({ type: "note", note: unreadable(fileName) });
+          onUnreadable={cantRead}
+        />
+        <button
+          type="button"
+          className="dtaw-button"
+          title={`Save every saved ${words.singular} in one file`}
+          disabled={records === undefined || records.length === 0}
+          onClick={() => {
+            void storage.backUp();
           }}
+        >
+          Back up
+        </button>
+        <FilePicker
+          label="Restore…"
+          onText={(text, fileName) => {
+            void storage.restore(text, fileName).then(async (message) => {
+              if (message !== undefined) dispatch({ type: "note", note: message });
+              await refresh();
+            });
+          }}
+          onUnreadable={cantRead}
         />
         <button type="button" className="dtaw-button" onClick={onClose}>
           Close

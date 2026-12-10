@@ -1,3 +1,4 @@
+import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -7,6 +8,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { downloadFile } from "../../src/files/download";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
 import { file } from "../support/files";
@@ -15,6 +17,8 @@ import { pageStorage } from "../support/pageStorage";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
 import { TestOpenDialog } from "../support/TestOpenDialog";
+
+vi.mock("../../src/files/download", () => ({ downloadFile: vi.fn() }));
 
 const store = () => browserStore(pageStorage, APP);
 
@@ -92,6 +96,47 @@ describe("OpenDialog", () => {
       expect(openName()).toBe("Four");
     });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("backs up every saved design, once there are any", async () => {
+    await shown();
+    await screen.findByText("No saved designs yet.");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Back up" }).disabled).toBe(true);
+    cleanup();
+    await store().save({ name: "Box", text: sized(2) });
+    await shown();
+    await screen.findByRole("list", { name: "Saved designs" });
+    fireEvent.click(screen.getByRole("button", { name: "Back up" }));
+    await waitFor(() => {
+      expect(downloadFile).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "test-tool-backup.json", type: "application/json" }),
+      );
+    });
+  });
+
+  it("restores a backup, saying what it added, and lists the designs", async () => {
+    await store().save({ name: "Box", text: sized(2) });
+    await shown();
+    const text = APP.backup.serialize([
+      { name: "Box", saved: "2026-01-01T00:00:00.000Z", document: { size: 2 } },
+      { name: "Lid", saved: "2026-01-01T00:00:00.000Z", document: { size: 3 } },
+    ]);
+    pick("Restore…", [file("backup.json", text)]);
+    expect(await screen.findByText(/^Added 1 design: “Lid”\. Skipped 1 design/)).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Delete “Lid”" })).toBeTruthy();
+  });
+
+  it("shows why a backup can't be restored or read", async () => {
+    const { dialog } = await shown();
+    pick("Restore…", [file("old.json", "{}")]);
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "Could not restore old.json: That isn’t a backup.",
+    );
+    expect(within(dialog).queryByRole("status")).toBeNull();
+    pick("Restore…", [file("bad.json", undefined)]);
+    expect((await within(dialog).findByRole("status")).textContent).toBe(
+      "Could not read bad.json.",
+    );
   });
 
   it("closes with Close or Escape, and shows a problem", async () => {

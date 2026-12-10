@@ -1,0 +1,107 @@
+import type { BackupEntry } from "../app/designApp";
+import type { DocumentCodec } from "../app/designApp";
+import type { Words } from "../app/words";
+import { uniqueName } from "../names/uniqueName";
+import type { DesignStore } from "../store/designStore";
+import type { StoredDesign } from "../store/designStore";
+
+/** A saved design that can't be read, so it can't be backed up. */
+export class BackupError extends Error {
+  override readonly name = "BackupError";
+}
+
+/** The names of the designs a restore added and of those it skipped as already saved. */
+export interface RestoreReport {
+  readonly added: ReadonlyArray<string>;
+  readonly skipped: ReadonlyArray<string>;
+}
+
+const NAMED_UP_TO = 3;
+
+const LIST = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+
+async function everySaved(store: DesignStore): Promise<ReadonlyArray<StoredDesign>> {
+  const records = await store.list();
+  return Promise.all(records.map((record) => store.load(record.id)));
+}
+
+function sameKey(name: string, text: string): string {
+  return JSON.stringify([name, text]);
+}
+
+/** The name a backup is saved under, from the app's namespace. */
+export function backupFileName(namespace: string): string {
+  return `${namespace}-backup.json`;
+}
+
+/**
+ * Every saved design as a backup entry, the most recently saved first. Throws a
+ * {@link BackupError} naming a saved design that can't be read.
+ */
+export async function backupEntries<D>(
+  store: DesignStore,
+  codec: DocumentCodec<D>,
+): Promise<ReadonlyArray<BackupEntry<D>>> {
+  return (await everySaved(store)).map(({ name, saved, text }) => {
+    try {
+      return { name, saved, document: codec.parse(text) };
+    } catch (err) {
+      if (!(err instanceof Error)) throw err;
+      throw new BackupError(`“${name}” can’t be read: ${err.message}`);
+    }
+  });
+}
+
+/**
+ * Saves each design of a backup, keeping when it was saved, and skips one with the same name and
+ * document as a design already saved. A design whose name is taken by a different one gets a
+ * number after its name.
+ */
+export async function restoreEntries<D>(
+  store: DesignStore,
+  codec: DocumentCodec<D>,
+  entries: ReadonlyArray<BackupEntry<D>>,
+): Promise<RestoreReport> {
+  const everything = await everySaved(store);
+  const saved = new Set(everything.map(({ name, text }) => sameKey(name, text)));
+  const taken = everything.map(({ name }) => name);
+  const added: Array<string> = [];
+  const skipped: Array<string> = [];
+  for (const { name, saved: when, document } of entries) {
+    const text = codec.serialize(document);
+    if (saved.has(sameKey(name, text))) {
+      skipped.push(name);
+      continue;
+    }
+    const unique = uniqueName(name, taken);
+    await store.save({ name: unique, text, saved: when });
+    saved.add(sameKey(unique, text));
+    taken.push(unique);
+    added.push(unique);
+  }
+  return { added, skipped };
+}
+
+/**
+ * What a restore did, in a sentence or two in the app's words, naming the designs added and
+ * skipped, or only counting them when there are more than three.
+ */
+export function restoreMessage({ added, skipped }: RestoreReport, words: Words): string {
+  const count = (list: ReadonlyArray<string>): string =>
+    `${list.length} ${list.length === 1 ? words.singular : words.plural}`;
+  const names = (list: ReadonlyArray<string>): string =>
+    LIST.format(list.map((name) => `“${name}”`));
+  if (added.length === 0 && skipped.length === 0) return `The file holds no ${words.plural}.`;
+  const addedText =
+    added.length > NAMED_UP_TO
+      ? `Added ${count(added)}.`
+      : `Added ${count(added)}: ${names(added)}.`;
+  const skippedText =
+    skipped.length > NAMED_UP_TO
+      ? `Skipped ${skipped.length} already saved.`
+      : `Skipped ${count(skipped)} already saved: ${names(skipped)}.`;
+  return [
+    added.length === 0 ? `No ${words.plural} added.` : addedText,
+    ...(skipped.length === 0 ? [] : [skippedText]),
+  ].join(" ");
+}
