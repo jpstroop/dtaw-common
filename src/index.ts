@@ -35,3 +35,6 @@ export { Toolbar } from "./components/Toolbar";
 export { UnsavedPrompt } from "./components/UnsavedPrompt";
 export { FilePicker } from "./components/FilePicker";
 export { OpenDialog } from "./components/OpenDialog";
+export { downloadTarget } from "./files/fileTarget";
+export type { ExportFile } from "./files/fileTarget";
+export type { FileTarget } from "./files/fileTarget";
