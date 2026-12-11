@@ -210,6 +210,17 @@ describe("openDesign", () => {
     expect(design.state().problem).toMatch(/blocks storage/);
   });
 
+  it("lets a bug in the preferences through", () => {
+    const storage = memoryStorage();
+    const buggy = {
+      ...storage,
+      getItem: (): never => {
+        throw new TypeError("a bug");
+      },
+    };
+    expect(() => openTestDesign({ storage: buggy })).toThrow(/a bug/);
+  });
+
   it("lets any other error through", async () => {
     const { design } = openTestDesign({
       wrap: (store) => ({

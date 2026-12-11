@@ -50,7 +50,7 @@ describe("backupEntries", () => {
         throw new TypeError("a bug");
       },
     };
-    await expect(backupEntries(saved, codec)).rejects.toThrow(TypeError);
+    await expect(backupEntries(saved, codec)).rejects.toThrow(/a bug/);
   });
 });
 

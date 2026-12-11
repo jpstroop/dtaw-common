@@ -153,6 +153,6 @@ describe("backupActions", () => {
     const backups = backupActions(test.design, designActions(test.design).actions, {
       save: () => Promise.resolve(),
     });
-    await expect(backups.restore("[]", "old.json")).rejects.toThrow(TypeError);
+    await expect(backups.restore("[]", "old.json")).rejects.toThrow(/a bug/);
   });
 });
