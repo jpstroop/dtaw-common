@@ -5,6 +5,7 @@ import { guarded } from "./browserStorage";
 import type { DesignEntry } from "./designStore";
 import type { DesignRecord } from "./designStore";
 import type { DesignStore } from "./designStore";
+import { savedTime } from "./savedTime";
 import { StoreError } from "./storeError";
 
 /** What a browser store needs besides its storage. */
@@ -39,6 +40,7 @@ function isRecord(value: unknown): value is DesignRecord {
     typeof value.name === "string" &&
     "saved" in value &&
     typeof value.saved === "string" &&
+    savedTime(value.saved) !== undefined &&
     "version" in value &&
     typeof value.version === "number" &&
     "synced" in value &&
@@ -98,8 +100,12 @@ export function browserStore(
         if (text === null) throw new StoreError(gone);
         return { ...record, text };
       }),
-    save: ({ id = newId(), name, text, saved = now() }: DesignEntry) =>
+    save: ({ id = newId(), name, text, saved: when = now() }: DesignEntry) =>
       settled(() => {
+        const saved = savedTime(when);
+        if (saved === undefined) {
+          throw new StoreError(`That ${words.singular} can’t be saved with the time “${when}”.`);
+        }
         const index = readIndex();
         const version = (index.find((entry) => entry.id === id)?.version ?? 0) + 1;
         call(() => {

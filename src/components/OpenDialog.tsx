@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useReducer } from "react";
 import type { DesignStorage } from "../hook/useDesignStorage";
 import type { DesignRecord } from "../store/designStore";
+import { savedTime } from "../store/savedTime";
 import { DeleteDialog } from "./DeleteDialog";
 import { FilePicker } from "./FilePicker";
 import { unreadable } from "./FilePicker";
@@ -38,9 +39,9 @@ function listingReducer(state: Listing, action: ListingAction): Listing {
 const SAVED_AT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /**
- * Lists the saved designs, the most recently saved first with when each was saved, to open,
- * download or delete one; opens a design file; and backs up every saved design or restores a
- * backup. Close or Escape calls `onClose`, as opening a design does.
+ * Lists the saved designs, the most recently saved first with when each was saved, if that can be
+ * read, to open, download or delete one; opens a design file; and backs up every saved design or
+ * restores a backup. Close or Escape calls `onClose`, as opening a design does.
  */
 export function OpenDialog<D>({
   storage,
@@ -74,6 +75,7 @@ export function OpenDialog<D>({
         <ul className="dtaw-saved-list" aria-label={`Saved ${words.plural}`}>
           {records.map((record) => {
             const open = record.id === id;
+            const saved = savedTime(record.saved);
             return (
               <li
                 key={record.id}
@@ -81,9 +83,11 @@ export function OpenDialog<D>({
                 aria-current={open ? "true" : undefined}
               >
                 <span className="dtaw-saved-name">{record.name}</span>
-                <time className="dtaw-saved-time" dateTime={record.saved}>
-                  Saved {SAVED_AT.format(new Date(record.saved))}
-                </time>
+                {saved !== undefined && (
+                  <time className="dtaw-saved-time" dateTime={saved}>
+                    Saved {SAVED_AT.format(new Date(saved))}
+                  </time>
+                )}
                 <button
                   type="button"
                   className="dtaw-button"

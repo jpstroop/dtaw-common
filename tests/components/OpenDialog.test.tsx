@@ -9,7 +9,11 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import type { JSX } from "react";
+import { useState } from "react";
+import { OpenDialog } from "../../src/components/OpenDialog";
 import { downloadFile } from "../../src/files/download";
+import { useDesignStorage } from "../../src/hook/useDesignStorage";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
 import type { DesignStore } from "../../src/store/designStore";
@@ -29,6 +33,12 @@ async function shown(): Promise<{ readonly onClose: Mock; readonly dialog: HTMLE
   render(<TestOpenDialog onClose={onClose} />);
   const dialog = await screen.findByRole("dialog", { name: "Open design" });
   return { onClose, dialog };
+}
+
+function StoreOpenDialog({ store: given }: { readonly store: DesignStore }): JSX.Element {
+  const [document, setDocument] = useState(APP.defaults);
+  const storage = useDesignStorage({ app: APP, document, setDocument, store: given });
+  return storage.ready ? <OpenDialog storage={storage} onClose={vi.fn()} /> : <></>;
 }
 
 function openName(): string | null | undefined {
@@ -54,6 +64,14 @@ describe("OpenDialog", () => {
     const time = items[1]?.querySelector("time");
     expect(time?.dateTime).toBe("2026-01-02T03:04:00.000Z");
     expect(time?.textContent).toMatch(/^Saved .*2026/);
+  });
+
+  it("leaves out a save time it can't read", async () => {
+    const record = { id: "a", name: "Box", saved: "yesterday", version: 1, synced: false };
+    render(<StoreOpenDialog store={{ ...store(), list: () => Promise.resolve([record]) }} />);
+    const list = await screen.findByRole("list", { name: "Saved designs" });
+    expect(within(list).getByText("Box")).toBeTruthy();
+    expect(list.querySelector("time")).toBeNull();
   });
 
   it("opens a design, closing first, and marks the one open", async () => {

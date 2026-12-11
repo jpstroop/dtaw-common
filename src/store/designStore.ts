@@ -21,7 +21,10 @@ export interface DesignEntry {
   readonly name: string;
   /** The design document's text. */
   readonly text: string;
-  /** When the design was saved, as an ISO 8601 time; now when left out. */
+  /**
+   * When the design was saved, as an ISO 8601 time; now when left out. A store refuses a time it
+   * can't read.
+   */
   readonly saved?: string | undefined;
 }
 

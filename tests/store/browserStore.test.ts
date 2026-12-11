@@ -59,6 +59,14 @@ describe("browserStore", () => {
     expect(await store.list()).toEqual([now, old]);
   });
 
+  it("refuses a time it can't read, saving nothing", async () => {
+    const { storage, store } = setUp();
+    await expect(store.save({ name: "Old", text: "o", saved: "yesterday" })).rejects.toThrow(
+      /^That design can’t be saved with the time “yesterday”\.$/,
+    );
+    expect(storage.items.size).toBe(0);
+  });
+
   it("renames a design, leaving when it was saved and its version", async () => {
     const { store } = setUp();
     const saved = await store.save({ name: "One", text: "1" });
@@ -99,6 +107,11 @@ describe("browserStore", () => {
     await expect(store.list()).rejects.toThrow(StoreError);
     const record = { id: "a", name: "A", saved: "2026-01-01T00:00:00.000Z", version: 1 };
     storage.items.set(indexKey(NAMESPACE), JSON.stringify([record]));
+    await expect(store.list()).rejects.toThrow(StoreError);
+    storage.items.set(
+      indexKey(NAMESPACE),
+      JSON.stringify([{ ...record, saved: "yesterday", synced: false }]),
+    );
     await expect(store.list()).rejects.toThrow(StoreError);
     storage.items.set(indexKey(NAMESPACE), JSON.stringify([{ ...record, synced: false }]));
     await expect(store.list()).resolves.toHaveLength(1);
