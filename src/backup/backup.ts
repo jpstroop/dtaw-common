@@ -69,7 +69,7 @@ export async function restoreEntries<D>(
     else texts.add(text);
   };
   for (const { name, text } of everything) note(name, text);
-  const taken = everything.map(({ name }) => name);
+  const taken: Array<{ readonly name: string }> = [...everything];
   const added: Array<string> = [];
   const skipped: Array<string> = [];
   for (const { name, saved: when, document } of entries) {
@@ -81,7 +81,7 @@ export async function restoreEntries<D>(
     const unique = uniqueName(name, taken);
     await store.save({ name: unique, text, saved: savedTime(when) });
     note(unique, text);
-    taken.push(unique);
+    taken.push({ name: unique });
     added.push(unique);
   }
   return { added, skipped };

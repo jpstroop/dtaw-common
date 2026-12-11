@@ -130,13 +130,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     dispatch({ type: "writing", by: 1 });
     try {
       const { id } = state;
-      const name =
-        id === undefined
-          ? uniqueName(
-              suggestion(),
-              (await store.list()).map((record) => record.name),
-            )
-          : state.name;
+      const name = id === undefined ? uniqueName(suggestion(), await store.list()) : state.name;
       const record = await store.save({ id, name, text });
       if (writeGeneration === generation) {
         dispatch({ type: "saved", id: record.id, name: record.name, text });

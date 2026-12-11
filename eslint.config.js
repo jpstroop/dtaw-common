@@ -114,7 +114,6 @@ export default defineConfig(
     files: [
       "src/components/OpenDialog.tsx",
       "src/components/Toolbar.tsx",
-      "src/open/designActions.ts",
       "src/open/openDesign.ts",
     ],
     rules: { "max-lines-per-function": "off" },
