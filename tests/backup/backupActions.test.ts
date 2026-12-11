@@ -60,6 +60,16 @@ describe("backupActions", () => {
     expect(design.state().problem).toMatch(/no longer saved/);
   });
 
+  it("clears the problem shown before backing up or restoring", async () => {
+    const { design, backups } = await started();
+    design.report("old");
+    await backups.backUp();
+    expect(design.state().problem).toBeUndefined();
+    design.report("old");
+    await backups.restore(backup([]), "backup.json");
+    expect(design.state().problem).toBeUndefined();
+  });
+
   it("backs up every saved design through the file target", async () => {
     const { backups, files, store } = await started();
     await store.save({ name: "Box", text: sized(2) });
