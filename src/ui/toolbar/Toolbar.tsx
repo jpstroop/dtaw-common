@@ -9,8 +9,11 @@ import type { Asking } from "./AskingDialog";
 import { AskingDialog } from "./AskingDialog";
 import { IDLE } from "./AskingDialog";
 
-function when(enabled: boolean, act: () => void): (() => void) | undefined {
-  return enabled ? act : undefined;
+function when<T>(value: T | false | undefined, act: (value: T) => void): (() => void) | undefined {
+  if (value === false || value === undefined) return undefined;
+  return (): void => {
+    act(value);
+  };
 }
 
 function AutosaveBox({
@@ -95,20 +98,16 @@ export function Toolbar({
         <Button
           label="Rename"
           title={`Rename this ${singular}`}
-          onClick={when(id !== undefined, () => {
+          onClick={when(id, () => {
             naming("rename");
           })}
         />
         <Button
           label="Delete"
           title={`Delete this ${singular}`}
-          onClick={
-            id === undefined
-              ? undefined
-              : (): void => {
-                  setAsking({ kind: "deleting", id, name });
-                }
-          }
+          onClick={when(id, (openId) => {
+            setAsking({ kind: "deleting", id: openId, name });
+          })}
         />
         <AutosaveBox storage={storage} />
       </div>
