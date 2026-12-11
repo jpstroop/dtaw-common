@@ -15,7 +15,7 @@ describe("openState", () => {
   it("starts untitled, unchanged, not saved and not ready", () => {
     expect(START).toMatchObject({ ready: false, id: undefined, name: UNTITLED, saved: "a" });
     expect(unsaved(START)).toBe(false);
-    expect(saveStatus(START)).toBe("not-saved");
+    expect(saveStatus(START)).toBe("notSaved");
   });
 
   it("opens a design, replacing what was there", () => {
@@ -29,7 +29,7 @@ describe("openState", () => {
   it("is unsaved after a change until it is saved", () => {
     const changed = openReducer({ ...START, problem: "full" }, { type: "changed", text: "b" });
     expect(unsaved(changed)).toBe(true);
-    expect(saveStatus(changed)).toBe("not-saved");
+    expect(saveStatus(changed)).toBe("notSaved");
     const saved = openReducer(changed, { type: "saved", id: "x", name: "Box", text: "b" });
     expect(saved).toMatchObject({ id: "x", name: "Box", problem: undefined });
     expect(unsaved(saved)).toBe(false);

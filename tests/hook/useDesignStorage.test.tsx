@@ -35,7 +35,7 @@ describe("useDesignStorage", () => {
       id: undefined,
       name: "Untitled",
       unsaved: false,
-      status: "not-saved",
+      status: "notSaved",
       problem: undefined,
       autosave: false,
       question: undefined,
@@ -47,7 +47,7 @@ describe("useDesignStorage", () => {
     act(() => {
       result.current.setDocument({ size: 2 });
     });
-    expect(result.current.storage).toMatchObject({ unsaved: true, status: "not-saved" });
+    expect(result.current.storage).toMatchObject({ unsaved: true, status: "notSaved" });
     const leaving = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);

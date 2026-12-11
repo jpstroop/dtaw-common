@@ -6,7 +6,7 @@ import type { SaveStatus } from "../open/openState";
 const STATUS: Readonly<Record<SaveStatus, string>> = {
   saved: "Saved",
   saving: "Saving…",
-  "not-saved": "Not saved",
+  notSaved: "Not saved",
 };
 
 /**

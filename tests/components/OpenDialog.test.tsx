@@ -63,7 +63,7 @@ describe("OpenDialog", () => {
     ]);
     const time = items[1]?.querySelector("time");
     expect(time?.dateTime).toBe("2026-01-02T03:04:00.000Z");
-    expect(time?.textContent).toMatch(/^Saved .*2026/);
+    expect(time?.textContent).toMatch(/^Saved Jan [12], 2026, \d{1,2}:\d{2}\s[AP]M$/);
   });
 
   it("leaves out a save time it can't read", async () => {

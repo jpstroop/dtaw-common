@@ -1,5 +1,6 @@
 import type { BackupEntry } from "../app/designApp";
 import type { DocumentCodec } from "../app/designApp";
+import { COPY_LOCALE } from "../app/words";
 import type { Words } from "../app/words";
 import { uniqueName } from "../names/uniqueName";
 import type { DesignStore } from "../store/designStore";
@@ -19,7 +20,7 @@ export interface RestoreReport {
 
 const NAMED_UP_TO = 3;
 
-const NAME_LIST = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+const NAME_LIST = new Intl.ListFormat(COPY_LOCALE, { style: "long", type: "conjunction" });
 
 async function everySaved(store: DesignStore): Promise<ReadonlyArray<StoredDesign>> {
   const records = await store.list();
