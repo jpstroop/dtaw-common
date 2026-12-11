@@ -19,6 +19,8 @@ export type { UnsavedQuestion } from "./core/design/question";
 
 export { Toolbar } from "./ui/toolbar/Toolbar";
 export { DesignStatus } from "./ui/status/DesignStatus";
+export { MessageBar } from "./ui/status/MessageBar";
+export type { StatusMessage } from "./ui/status/MessageBar";
 export { QuestionDialog } from "./ui/dialog/QuestionDialog";
 export { FilePicker } from "./ui/file/FilePicker";
 export { unreadable } from "./ui/file/FilePicker";
