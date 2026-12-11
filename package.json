@@ -1,7 +1,7 @@
 {
   "name": "dtaw-common",
   "version": "0.4.0",
-  "description": "Save, open and manage designs in the browser, for React apps.",
+  "description": "Shared saving, helpers and styles for React design tools in the browser.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",

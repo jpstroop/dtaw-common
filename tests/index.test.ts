@@ -9,8 +9,11 @@ import { DesignStatus } from "../src/index";
 import { DocumentError } from "../src/index";
 import { FilePicker } from "../src/index";
 import { localStorageArea } from "../src/index";
+import { MessageBar } from "../src/index";
 import { QuestionDialog } from "../src/index";
 import { StoreError } from "../src/index";
+import { THEME_SCRIPT } from "../src/index";
+import { ThemeSwitch } from "../src/index";
 import { Toolbar } from "../src/index";
 import { unreadable } from "../src/index";
 import { useDesignStorage } from "../src/index";
@@ -24,14 +27,17 @@ describe("the public API", () => {
       DesignStatus,
       DocumentError,
       FilePicker,
+      MessageBar,
       QuestionDialog,
       StoreError,
+      ThemeSwitch,
       Toolbar,
       unreadable,
       useDesignStorage,
     ];
     expect(functions.every((part) => typeof part === "function")).toBe(true);
     expect(typeof localStorageArea.getItem).toBe("function");
+    expect(THEME_SCRIPT).toContain("data-theme");
   });
 });
 

@@ -11,10 +11,10 @@ import { isJSONObject } from "../../src/core/index";
 import { isJSONValue } from "../../src/core/index";
 
 const ENTRY = resolve(import.meta.dirname, "../../src/core/index.ts");
-const IMPORT = /(?:import|export)\s[^;]*?\sfrom\s+"([^"]+)"/g;
+const IMPORT = /(?:\bfrom|\bimport\s*\(?)\s*["'`]([^"'`]+)["'`]/g;
 
-function importsOf(file: string): ReadonlyArray<string> {
-  return Array.from(readFileSync(file, "utf8").matchAll(IMPORT), (match) => match[1] ?? "");
+function importsIn(text: string): ReadonlyArray<string> {
+  return Array.from(text.matchAll(IMPORT), (match) => match[1] ?? "");
 }
 
 function reachableImports(entry: string): ReadonlyArray<string> {
@@ -22,7 +22,7 @@ function reachableImports(entry: string): ReadonlyArray<string> {
   const pending = [entry];
   const found: Array<string> = [];
   for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
-    for (const source of importsOf(file)) {
+    for (const source of importsIn(readFileSync(file, "utf8"))) {
       found.push(source);
       if (!source.startsWith(".")) continue;
       const target = `${resolve(dirname(file), source)}.ts`;
@@ -44,6 +44,19 @@ describe("the core entry point", () => {
       isJSONValue,
     ];
     expect(functions.every((part) => typeof part === "function")).toBe(true);
+  });
+
+  it("finds static, type, re-exported, side-effect and dynamic imports", () => {
+    const text = [
+      'import { a } from "./a";',
+      'import type { B } from "./b";',
+      'export { c } from "./c";',
+      'import "react";',
+      "import 'react-dom';",
+      'const d = await import("../ui/d");',
+      "const e = await import(`./e`);",
+    ].join("\n");
+    expect(importsIn(text)).toEqual(["./a", "./b", "./c", "react", "react-dom", "../ui/d", "./e"]);
   });
 
   it("imports nothing from React or the UI", () => {

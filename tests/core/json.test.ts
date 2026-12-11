@@ -45,6 +45,23 @@ describe("isJSONValue", () => {
     expect(isJSONValue(JSON.parse(`${"[".repeat(depth)}"x"${"]".repeat(depth)}`))).toBe(true);
   });
 
+  it("rejects a list or object that contains itself, at any depth", () => {
+    const list: Array<unknown> = [];
+    list.push(list);
+    expect(isJSONValue(list)).toBe(false);
+    const inner: Array<unknown> = [];
+    const outer = { a: [1, { b: inner }] };
+    inner.push(outer);
+    expect(isJSONValue(outer)).toBe(false);
+    expect(isJSONValue([inner])).toBe(false);
+  });
+
+  it("accepts a list or object shared by several others", () => {
+    const shared = { a: [1] };
+    expect(isJSONValue([shared, { b: shared }, [shared]])).toBe(true);
+    expect(isJSONValue([shared, [shared, new Date(0)]])).toBe(false);
+  });
+
   it("rejects anything JSON can't hold", () => {
     for (const value of [
       undefined,
