@@ -63,7 +63,7 @@ export interface OpenDesign<D> {
   /**
    * Saves the open design's changes now, after any save under way. An untitled design is saved
    * under the app's suggested name, or "Untitled", numbered if it is taken. Resolves to whether
-   * the changes were saved.
+   * the changes were saved. A bug in the save rejects this call only; later saves still run.
    */
   readonly write: () => Promise<boolean>;
   /** With autosave on, saves any change now; either way, waits for saves under way. */
@@ -150,8 +150,9 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     stopTimer();
     const writeGeneration = generation;
     const text = state.current;
-    writes = writes.then(() => persist(writeGeneration, text));
-    return writes;
+    const written = writes.then(() => persist(writeGeneration, text));
+    writes = written.catch(() => false);
+    return written;
   };
 
   const schedule = (): void => {

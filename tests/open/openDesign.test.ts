@@ -223,6 +223,27 @@ describe("openDesign", () => {
     await expect(design.run(() => Promise.reject(new TypeError("a bug")))).rejects.toThrow(/bug/);
   });
 
+  it("lets a bug in one save through once, and saves again after it", async () => {
+    let bugs = 1;
+    const { design } = openTestDesign({
+      wrap: (store) => ({
+        ...store,
+        save: (entry): ReturnType<typeof store.save> => {
+          if (bugs === 0) return store.save(entry);
+          bugs -= 1;
+          return Promise.reject(new TypeError("a bug"));
+        },
+      }),
+    });
+    design.setAutosave(true);
+    design.ready();
+    design.change({ size: 2 });
+    await expect(design.write()).rejects.toThrow(/a bug/);
+    design.change({ size: 3 });
+    await expect(design.flush()).resolves.toBeUndefined();
+    expect(design.state()).toMatchObject({ id: "id-1", saved: sized(3), writing: 0 });
+  });
+
   it("makes actions that clear the problem shown before they run", async () => {
     const { design } = openTestDesign();
     design.report("old");
