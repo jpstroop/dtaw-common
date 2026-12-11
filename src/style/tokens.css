@@ -1,1 +1,58 @@
-/* Design tokens shared by the tools: colors, type and spacing. */
+/*
+ * Design tokens shared by the site and the tools: colors, fonts, spacing and type sizes.
+ * Each color is light-dark(light value, dark value). The theme is set by data-theme="dark" or
+ * data-theme="light" on the html element. Without it the page follows the system's color scheme,
+ * and is dark when the system has no preference.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --ink: light-dark(#16202a, #e4e8ee);
+  --muted: light-dark(#4a5566, #a3adbb);
+  --faint: light-dark(#7a8596, #7d8898);
+  --line: light-dark(#dadad4, #2f353e);
+  --line-soft: light-dark(#e3e3de, #272c34);
+  --line-strong: light-dark(#b9c3d1, #47515e);
+  --page: light-dark(#f4f4f1, #121417);
+  --panel: light-dark(#ffffff, #1b1f24);
+  --panel-soft: light-dark(#f7f8fa, #22272e);
+  --blue: light-dark(#1d5fc2, #6aa6ff);
+  --blue-dark: light-dark(#123f85, #9cc4ff);
+  --blue-tint: light-dark(#f3f7fd, #1c2940);
+  --ok: light-dark(#1f6b3a, #6dcc8d);
+  --warn: light-dark(#8a4b08, #e3a64e);
+  --err: light-dark(#b42318, #ff7b6e);
+  --wood: light-dark(#eadfcb, #4a3e2e);
+  --shadow: light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 45%));
+
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-9: 20px;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 14px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
