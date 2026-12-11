@@ -7,7 +7,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { FilePicker } from "../../../src/ui/file/FilePicker";
-import { JSON_FILES } from "../../../src/ui/file/FilePicker";
 import { unreadable } from "../../../src/ui/file/FilePicker";
 import { file } from "../../support/files";
 import { pick } from "../../support/files";
@@ -28,7 +27,7 @@ describe("FilePicker", () => {
   it("picks a JSON file and gives its text and name", async () => {
     const { onText } = picker();
     const input = screen.getByLabelText<HTMLInputElement>("Open file…");
-    expect(input.accept).toBe(JSON_FILES);
+    expect(input.accept).toBe(".json,application/json");
     pick("Open file…", [file("Box.json", "{}")]);
     await waitFor(() => {
       expect(onText).toHaveBeenCalledWith("{}", "Box.json");

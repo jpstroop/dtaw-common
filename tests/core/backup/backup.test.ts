@@ -4,19 +4,12 @@ import { it } from "vitest";
 import { BackupError } from "../../../src/core/backup/backup";
 import { StoreError } from "../../../src/core/store/storeError";
 import { backupEntries } from "../../../src/core/backup/backup";
-import { backupFileName } from "../../../src/core/backup/backup";
 import { restoreEntries } from "../../../src/core/backup/backup";
 import { restoreMessage } from "../../../src/core/backup/backup";
 import { WORDS } from "../../support/testApp";
 import { APP } from "../../support/testApp";
 import { sized } from "../../support/testApp";
 import { testStore } from "../../support/testDesign";
-
-describe("backupFileName", () => {
-  it("names the backup after the namespace", () => {
-    expect(backupFileName("dovetail-designer")).toBe("dovetail-designer-backup.json");
-  });
-});
 
 describe("backupEntries", () => {
   it("gives every saved design, the most recently saved first", async () => {

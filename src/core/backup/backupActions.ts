@@ -2,10 +2,11 @@ import { DocumentError } from "../app/documentError";
 import { attempt } from "../attempt";
 import type { FileTarget } from "./fileTarget";
 import type { DesignActions } from "../design/designActions";
+import { backupFileName } from "../name/fileName";
 import { designFileName } from "../name/fileName";
+import { JSON_TYPE } from "../name/fileName";
 import type { OpenDesign } from "../design/openDesign";
 import { backupEntries } from "./backup";
-import { backupFileName } from "./backup";
 import { restoreEntries } from "./backup";
 import { restoreMessage } from "./backup";
 
@@ -44,7 +45,7 @@ export function backupActions<D>(
         await target.save({
           name: designFileName(name, app.namespace),
           contents: text,
-          type: "application/json",
+          type: JSON_TYPE,
         });
       });
     }),
@@ -54,7 +55,7 @@ export function backupActions<D>(
         await target.save({
           name: backupFileName(app.namespace),
           contents: app.backup.serialize(entries),
-          type: "application/json",
+          type: JSON_TYPE,
         });
       });
     }),

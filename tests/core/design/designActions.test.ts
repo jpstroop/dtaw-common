@@ -4,7 +4,6 @@ import { it } from "vitest";
 import type { DesignApp } from "../../../src/core/app/designApp";
 import { designActions } from "../../../src/core/design/designActions";
 import type { DesignActions } from "../../../src/core/design/designActions";
-import { fileBase } from "../../../src/core/design/designActions";
 import { unsaved } from "../../../src/core/design/openState";
 import type { Question } from "../../../src/core/design/question";
 import { browserPreferences } from "../../../src/core/preference/preferences";
@@ -61,15 +60,6 @@ function slowSaves(store: DesignStore): DesignStore {
 async function names(store: DesignStore): Promise<ReadonlyArray<string>> {
   return (await store.list()).map(({ name }) => name);
 }
-
-describe("fileBase", () => {
-  it("drops a file's extension", () => {
-    expect(fileBase("Box.json")).toBe("Box");
-    expect(fileBase("Box.v2.json")).toBe("Box.v2");
-    expect(fileBase("Box")).toBe("Box");
-    expect(fileBase(".json")).toBe(".json");
-  });
-});
 
 type Act = (actions: DesignActions<Thing>, id: string) => Promise<unknown>;
 

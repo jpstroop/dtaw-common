@@ -1,5 +1,6 @@
 import { DocumentError } from "../app/documentError";
 import { attempt } from "../attempt";
+import { fileBase } from "../name/fileName";
 import { uniqueName } from "../name/uniqueName";
 import type { DesignRecord } from "../store/designStore";
 import type { OpenDesign } from "./openDesign";
@@ -65,11 +66,6 @@ export interface DesignActionSet<D> {
 interface ResolvedName {
   readonly name: string;
   readonly replace: string | undefined;
-}
-
-/** The base of a file's name, without its extension. */
-export function fileBase(fileName: string): string {
-  return fileName.replace(/(.)\.[^.]*$/, "$1");
 }
 
 function parseOrReport<D>(design: OpenDesign<D>, text: string, label: string): D | undefined {

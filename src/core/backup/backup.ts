@@ -30,11 +30,6 @@ async function everySaved(store: DesignStore): Promise<ReadonlyArray<StoredDesig
   return Promise.all(records.map((record) => store.load(record.id)));
 }
 
-/** The name a backup is saved under, from the app's namespace. */
-export function backupFileName(namespace: string): string {
-  return `${namespace}-backup.json`;
-}
-
 /**
  * Every saved design as a backup entry, the most recently saved first. Throws a
  * {@link BackupError} naming a saved design that can't be read.

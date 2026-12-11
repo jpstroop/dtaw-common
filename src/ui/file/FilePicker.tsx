@@ -1,7 +1,7 @@
 import type { JSX } from "react";
+import { JSON_TYPE } from "../../core/name/fileName";
 
-/** The files a picker offers: JSON, the format both design files and backups use. */
-export const JSON_FILES = ".json,application/json";
+const JSON_FILES = `.json,${JSON_TYPE}`;
 
 /**
  * A button that picks a JSON file and gives its text and name to `onText`, or its name to
