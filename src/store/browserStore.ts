@@ -58,6 +58,15 @@ function asPromise<T>(run: () => T): Promise<T> {
   });
 }
 
+function listedNewestFirst(
+  record: DesignRecord,
+  index: ReadonlyArray<DesignRecord>,
+): ReadonlyArray<DesignRecord> {
+  const others = index.filter((entry) => entry.id !== record.id);
+  const at = others.findIndex((entry) => entry.saved <= record.saved);
+  return at === -1 ? [...others, record] : [...others.slice(0, at), record, ...others.slice(at)];
+}
+
 function writeDocument(
   storage: BrowserStorage,
   words: Words,
@@ -82,7 +91,8 @@ function writeDocument(
 
 /**
  * A design store in the browser's storage: each design's document under its own key, and one
- * list of every design's record, written only when a record changes.
+ * list of every design's record, the most recently saved first, written only when a record
+ * changes.
  */
 export function browserStore(
   storage: BrowserStorage,
@@ -114,7 +124,7 @@ export function browserStore(
     return record;
   };
   return {
-    list: () => asPromise(() => [...readIndex()].sort((a, b) => b.saved.localeCompare(a.saved))),
+    list: () => asPromise(readIndex),
     load: (id) =>
       asPromise(() => {
         const record = requireRecord(readIndex(), id);
@@ -132,7 +142,7 @@ export function browserStore(
         const version = (index.find((entry) => entry.id === id)?.version ?? 0) + 1;
         const record: DesignRecord = { id, name, saved, version, synced: false };
         writeDocument(storage, words, documentKey(namespace, id), text, () => {
-          writeIndex([record, ...index.filter((entry) => entry.id !== id)]);
+          writeIndex(listedNewestFirst(record, index));
         });
         return record;
       }),

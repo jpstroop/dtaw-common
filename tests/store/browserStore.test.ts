@@ -70,6 +70,19 @@ describe("browserStore", () => {
     expect(await store.list()).toEqual([now, old]);
   });
 
+  it("keeps its list newest first, a later save first among equal times", async () => {
+    const { storage, store } = setUp();
+    const now = await store.save({ name: "Now", text: "n" });
+    const old = await store.save({ name: "Old", text: "o", saved: "2020-01-01T00:00:00.000Z" });
+    const same = await store.save({ name: "Same", text: "s", saved: old.saved });
+    const middle = await store.save({ name: "Middle", text: "m", saved: "2023-01-01T00:00:00Z" });
+    const order = [now, middle, same, old];
+    expect(JSON.parse(storage.items.get(indexKey(NAMESPACE)) ?? "")).toEqual(order);
+    await store.rename(old.id, "Older");
+    await store.remove(middle.id);
+    expect(await store.list()).toEqual([now, same, { ...old, name: "Older" }]);
+  });
+
   it("refuses a time it can't read, saving nothing", async () => {
     const { storage, store } = setUp();
     await expect(store.save({ name: "Old", text: "o", saved: "yesterday" })).rejects.toThrow(

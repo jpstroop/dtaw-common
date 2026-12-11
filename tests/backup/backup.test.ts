@@ -74,6 +74,17 @@ describe("restoreEntries", () => {
     expect(top?.saved).toBe("2020-01-02T00:00:00.000Z");
   });
 
+  it("skips a design matching any saved design of its name", async () => {
+    const saved = store();
+    await saved.save({ name: "Box", text: sized(2) });
+    await saved.save({ name: "Box", text: sized(3) });
+    const report = await restoreEntries(saved, APP.codec, [
+      { name: "Box", saved: "2020-01-01T00:00:00.000Z", document: { size: 2 } },
+      { name: "Box", saved: "2020-01-01T00:00:00.000Z", document: { size: 3 } },
+    ]);
+    expect(report).toEqual({ added: [], skipped: ["Box", "Box"] });
+  });
+
   it("keeps a readable time as an ISO time and saves an unreadable one as now", async () => {
     const saved = store();
     await restoreEntries(saved, APP.codec, [
