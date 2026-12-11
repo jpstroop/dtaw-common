@@ -1,1 +1,493 @@
-/* Styles for the shared components, built on the tokens. */
+/*
+ * Styles for the shared components, built on the tokens in tokens.css. Every class starts with
+ * dtaw- so none collides with a page's own classes.
+ */
+
+/* Sizes include padding and borders */
+
+[class^="dtaw-"],
+[class*=" dtaw-"] {
+  box-sizing: border-box;
+}
+
+/* Header */
+
+.dtaw-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.dtaw-header h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.dtaw-header-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-6);
+  min-width: 0;
+}
+
+.dtaw-header-title .dtaw-input {
+  flex: 0 1 18rem;
+  min-width: 10rem;
+}
+
+.dtaw-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+/* Panels */
+
+.dtaw-panel {
+  min-width: 0;
+  padding: var(--space-6) var(--space-7);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.dtaw-heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* Buttons */
+
+.dtaw-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-6);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dtaw-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dtaw-button-primary {
+  background: var(--blue-tint);
+  border-color: var(--blue);
+  color: var(--blue-dark);
+}
+
+.dtaw-icon-button {
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 var(--space-4);
+}
+
+.dtaw-icon {
+  flex: none;
+}
+
+.dtaw-button:focus-visible,
+.dtaw-segment:focus-visible,
+.dtaw-input:focus-visible,
+.dtaw-check input:focus-visible,
+.dtaw-field-row input:focus-visible,
+.dtaw-file-picker:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Segmented choices */
+
+.dtaw-segmented {
+  display: inline-flex;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dtaw-segment {
+  flex: 0 1 auto;
+  min-height: 32px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--panel);
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.dtaw-segment:first-child {
+  border-left: 0;
+}
+
+.dtaw-segment[aria-checked="true"],
+.dtaw-segment[aria-pressed="true"] {
+  background: var(--blue-tint);
+  color: var(--blue-dark);
+}
+
+/* Form fields */
+
+.dtaw-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dtaw-field-row {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) 88px;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.dtaw-field-row input[type="range"],
+.dtaw-field-row .dtaw-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.dtaw-field-row .dtaw-hint,
+.dtaw-field-row .dtaw-problem {
+  grid-column: 1 / -1;
+}
+
+.dtaw-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dtaw-input {
+  flex: 1;
+  min-width: 12rem;
+  min-height: 32px;
+  padding: 0 var(--space-5);
+  background: var(--panel-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.dtaw-input[aria-invalid="true"] {
+  border-color: var(--err);
+}
+
+.dtaw-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.dtaw-problem {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--err) 10%, var(--panel));
+  border-radius: 6px;
+  color: var(--err);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.dtaw-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.dtaw-check input,
+.dtaw-field-row input {
+  accent-color: var(--blue);
+}
+
+/* Dialogs */
+
+.dtaw-dialog {
+  width: min(40rem, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px var(--shadow);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.dtaw-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.dtaw-dialog-narrow {
+  width: min(28rem, calc(100vw - 32px));
+}
+
+.dtaw-dialog-wide {
+  width: min(54rem, calc(100vw - 32px));
+}
+
+.dtaw-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-9) var(--space-9);
+}
+
+.dtaw-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.dtaw-dialog-title {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.dtaw-dialog-text {
+  margin: 0;
+}
+
+.dtaw-dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* The message bar */
+
+.dtaw-message-bar {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  left: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: fit-content;
+  max-width: min(640px, calc(100vw - 32px));
+  margin: 0 auto;
+}
+
+.dtaw-message-bar:has(.dtaw-message:not(:empty)) {
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px var(--shadow);
+}
+
+.dtaw-message {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.dtaw-message:not(:empty) {
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-7);
+}
+
+.dtaw-level-ok {
+  color: var(--ok);
+}
+
+.dtaw-level-warn {
+  color: var(--warn);
+}
+
+.dtaw-level-err {
+  color: var(--err);
+}
+
+/* Saving: the toolbar, the open design and the Open dialog */
+
+.dtaw-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.dtaw-toolbar-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.dtaw-autosave {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dtaw-open-design {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  min-width: 0;
+}
+
+.dtaw-open-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.dtaw-open-name {
+  cursor: pointer;
+}
+
+button.dtaw-open-name:hover,
+button.dtaw-open-name:focus-visible {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.dtaw-unsaved-mark {
+  color: var(--blue);
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.dtaw-status {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.dtaw-file-picker {
+  position: relative;
+}
+
+.dtaw-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dtaw-name-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dtaw-name-form .dtaw-dialog-buttons {
+  margin-top: var(--space-4);
+}
+
+.dtaw-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dtaw-saved-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.dtaw-saved-item[aria-current="true"] {
+  background: var(--blue-tint);
+  border-color: var(--blue-dark);
+}
+
+.dtaw-saved-name {
+  grid-column: 1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dtaw-saved-time {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.dtaw-saved-item .dtaw-button {
+  grid-row: 1 / span 2;
+}
+
+.dtaw-empty,
+.dtaw-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* Small screens */
+
+@media (max-width: 600px) {
+  .dtaw-dialog:not(.dtaw-dialog-narrow) {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .dtaw-field-row {
+    grid-template-columns: 96px minmax(0, 1fr) 80px;
+  }
+}
