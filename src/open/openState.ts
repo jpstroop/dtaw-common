@@ -18,6 +18,7 @@ export interface OpenState {
   readonly saved: string;
   /** The open design's document text now. */
   readonly current: string;
+  /** Whether autosave is on. */
   readonly autosave: boolean;
   /** How many saves are under way. */
   readonly writing: number;

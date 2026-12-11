@@ -31,7 +31,9 @@ export interface DesignApp<D> {
   readonly namespace: string;
   /** What the app calls its designs. */
   readonly words: Words;
+  /** How a design's document is written as text, to save or download it, and read back. */
   readonly codec: DocumentCodec<D>;
+  /** How a backup of every saved design is written as text and read back. */
   readonly backup: BackupFormat<D>;
   /** The document opened untitled when there is nothing to reopen or the open design is deleted. */
   readonly defaults: D;

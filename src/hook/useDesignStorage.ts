@@ -52,9 +52,11 @@ export interface DesignStorage<D> extends Omit<DesignActions<D>, "start">, Backu
   readonly name: string;
   /** Whether the open design has changed since it was saved or opened. */
   readonly unsaved: boolean;
+  /** Whether the open design is kept as it stands: saved, being saved, or not saved. */
   readonly status: SaveStatus;
   /** What went wrong last, while it stands. */
   readonly problem: string | undefined;
+  /** Whether autosave is on. */
   readonly autosave: boolean;
   /** The question waiting for the user's answer. */
   readonly question: Question | undefined;

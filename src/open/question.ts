@@ -12,17 +12,20 @@ export interface UnsavedQuestion {
   readonly kind: "unsaved";
   /** The open design's name. */
   readonly name: string;
+  /** Gives the user's answer; an answer to a question no longer asked is ignored. */
   readonly answer: (reply: UnsavedAnswer) => void;
 }
 
 /** Another design already has the name asked for. */
 export interface TakenQuestion {
   readonly kind: "taken";
+  /** What the name is being given for. */
   readonly purpose: NamePurpose;
   /** The name asked for. */
   readonly name: string;
   /** The name that keeping both would give. */
   readonly kept: string;
+  /** Gives the user's answer; an answer to a question no longer asked is ignored. */
   readonly answer: (reply: TakenAnswer) => void;
 }
 
@@ -31,6 +34,7 @@ export interface NameQuestion {
   readonly kind: "name";
   /** The name to offer. */
   readonly name: string;
+  /** Gives the name the user chose, or undefined to stop; ignored once no longer asked. */
   readonly answer: (name: string | undefined) => void;
 }
 
