@@ -218,6 +218,18 @@ describe("openDesign", () => {
     await expect(design.run(() => Promise.reject(new TypeError("a bug")))).rejects.toThrow(/bug/);
   });
 
+  it("makes actions that clear the problem shown before they run", async () => {
+    const { design } = openTestDesign();
+    design.report("old");
+    const seen: Array<string | undefined> = [];
+    const act = design.action((by: number) => {
+      seen.push(design.state().problem);
+      return Promise.resolve(by * 2);
+    });
+    await expect(act(3)).resolves.toBe(6);
+    expect(seen).toEqual([undefined]);
+  });
+
   it("runs work, showing a store's refusal as the problem", async () => {
     const { storage, design } = openTestDesign();
     await expect(design.run(() => Promise.resolve(3))).resolves.toBe(3);

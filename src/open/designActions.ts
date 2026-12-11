@@ -161,13 +161,6 @@ export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
     }
   };
 
-  const clearingProblem =
-    <A extends ReadonlyArray<unknown>, R>(action: (...args: A) => Promise<R>) =>
-    (...args: A): Promise<R> => {
-      design.report(undefined);
-      return action(...args);
-    };
-
   const start = async (): Promise<void> => {
     const opened = await design.run(async () => {
       const remembered = design.remembered();
@@ -185,8 +178,8 @@ export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
   let starting: Promise<void> | undefined;
 
   const actions: DesignActions<D> = {
-    guard: clearingProblem(guard),
-    create: clearingProblem(async (name: string, document: D = app.blank ?? app.defaults) => {
+    guard: design.action(guard),
+    create: design.action(async (name: string, document: D = app.blank ?? app.defaults) => {
       const named = await resolveName("new", name, undefined);
       if (named === undefined) return false;
       const created = await design.run(async () => {
@@ -198,7 +191,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
       await removeReplaced(named);
       return true;
     }),
-    open: clearingProblem(async (id: string) => {
+    open: design.action(async (id: string) => {
       if (!(await guard())) return;
       await design.run(async () => {
         const stored = await store.load(id);
@@ -206,13 +199,13 @@ export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
         if (document !== undefined) design.show(document, stored);
       });
     }),
-    save: clearingProblem(async () => {
+    save: design.action(async () => {
       await save();
     }),
-    saveAs: clearingProblem(async (name: string) => {
+    saveAs: design.action(async (name: string) => {
       await saveAs(name);
     }),
-    rename: clearingProblem(async (name: string) => {
+    rename: design.action(async (name: string) => {
       const { id } = design.state();
       if (id === undefined) {
         await saveAs(name);
@@ -229,7 +222,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
       });
       if (renamed === true) await removeReplaced(named);
     }),
-    remove: clearingProblem(async (id: string) => {
+    remove: design.action(async (id: string) => {
       const open = id === design.state().id;
       if (open && !(await guard())) return;
       await design.run(async () => {
@@ -239,7 +232,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
     }),
     setAutosave: design.setAutosave,
     list: () => design.run(() => store.list()),
-    openFile: clearingProblem(async (text: string, fileName: string) => {
+    openFile: design.action(async (text: string, fileName: string) => {
       const document = parseOrReport(text, fileName);
       if (document === undefined || !(await guard())) return;
       const normalized = codec.serialize(document);

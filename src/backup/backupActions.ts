@@ -37,8 +37,7 @@ export function backupActions<D>(
 ): BackupActions {
   const { app, store } = design;
   return {
-    download: async (id): Promise<void> => {
-      design.report(undefined);
+    download: design.action(async (id: string): Promise<void> => {
       await design.run(async () => {
         const { name, text } = await store.load(id);
         await target.save({
@@ -47,9 +46,8 @@ export function backupActions<D>(
           type: "application/json",
         });
       });
-    },
-    backUp: async (): Promise<void> => {
-      design.report(undefined);
+    }),
+    backUp: design.action(async (): Promise<void> => {
       try {
         await design.run(async () => {
           const entries = await backupEntries(store, app.codec);
@@ -63,9 +61,8 @@ export function backupActions<D>(
         if (!(err instanceof BackupError)) throw err;
         design.report(`Could not back up: ${err.message}`);
       }
-    },
-    restore: async (text, fileName): Promise<string | undefined> => {
-      design.report(undefined);
+    }),
+    restore: design.action(async (text: string, fileName: string): Promise<string | undefined> => {
       let entries;
       try {
         entries = app.backup.parse(text);
@@ -85,6 +82,6 @@ export function backupActions<D>(
         await actions.open(newest.id);
       }
       return restoreMessage(report, app.words);
-    },
+    }),
   };
 }
