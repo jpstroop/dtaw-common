@@ -1,3 +1,4 @@
+import { promised } from "../attempt";
 import { downloadFile } from "./download";
 
 /** A file an app exports, such as a backup or a layout drawing. */
@@ -23,8 +24,7 @@ export interface FileTarget {
  */
 export const downloadTarget: FileTarget = {
   save: (file) =>
-    new Promise((resolve) => {
+    promised(() => {
       downloadFile(file);
-      resolve();
     }),
 };

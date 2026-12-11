@@ -44,6 +44,34 @@ describe("useDesignStorage", () => {
     });
   });
 
+  it("gives the open design's state and every action, and nothing else", async () => {
+    const { result } = await started();
+    expect(Object.keys(result.current.storage).sort()).toEqual([
+      "autosave",
+      "backUp",
+      "create",
+      "download",
+      "guard",
+      "id",
+      "list",
+      "name",
+      "open",
+      "openFile",
+      "problem",
+      "question",
+      "ready",
+      "remove",
+      "rename",
+      "restore",
+      "save",
+      "saveAs",
+      "setAutosave",
+      "status",
+      "unsaved",
+      "words",
+    ]);
+  });
+
   it("follows the app's changes and saves them", async () => {
     const { result } = await started();
     act(() => {

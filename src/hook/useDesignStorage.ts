@@ -11,10 +11,9 @@ import { downloadTarget } from "../files/fileTarget";
 import type { DesignActions } from "../open/designActions";
 import { designActions } from "../open/designActions";
 import { openDesign } from "../open/openDesign";
-import type { SaveStatus } from "../open/openState";
-import { saveStatus } from "../open/openState";
+import { designView } from "../open/openState";
+import type { DesignView } from "../open/openState";
 import { unsaved } from "../open/openState";
-import type { Question } from "../open/question";
 import type { Preferences } from "../preferences/preferences";
 import { browserPreferences } from "../preferences/preferences";
 import { localStorageArea } from "../store/browserStorage";
@@ -41,25 +40,9 @@ export interface DesignStorageOptions<D> {
  * The open design as the app shows it, and what can be done with designs whose documents are of
  * type `D`.
  */
-export interface DesignStorage<D> extends Omit<DesignActions<D>, "start">, BackupActions {
+export interface DesignStorage<D> extends DesignView, DesignActions<D>, BackupActions {
   /** What the app calls its designs. */
   readonly words: Words;
-  /** Whether the design to start from has been opened. */
-  readonly ready: boolean;
-  /** The open design's id, or undefined while it is untitled. */
-  readonly id: string | undefined;
-  /** The open design's name, "Untitled" while it is untitled. */
-  readonly name: string;
-  /** Whether the open design has changed since it was saved or opened. */
-  readonly unsaved: boolean;
-  /** Whether the open design is kept as it stands: saved, being saved, or not saved. */
-  readonly status: SaveStatus;
-  /** What went wrong last, while it stands. */
-  readonly problem: string | undefined;
-  /** Whether autosave is on. */
-  readonly autosave: boolean;
-  /** The question waiting for the user's answer. */
-  readonly question: Question | undefined;
 }
 
 /**
@@ -76,7 +59,7 @@ export function useDesignStorage<D>({
   preferences,
   target,
 }: DesignStorageOptions<D>): DesignStorage<D> {
-  const [{ design, actions, backups }] = useState(() => {
+  const [{ design, actions, start, backups }] = useState(() => {
     const opened = openDesign({
       app,
       store: store ?? browserStore(localStorageArea, app),
@@ -85,8 +68,8 @@ export function useDesignStorage<D>({
     const acting = designActions(opened);
     return {
       design: opened,
-      actions: acting,
-      backups: backupActions(opened, acting, target ?? downloadTarget),
+      ...acting,
+      backups: backupActions(opened, acting.actions, target ?? downloadTarget),
     };
   });
   const state = useSyncExternalStore(design.subscribe, design.state);
@@ -95,8 +78,8 @@ export function useDesignStorage<D>({
   useEffect(() => design.onShow(setDocument), [design, setDocument]);
 
   useEffect(() => {
-    void actions.start();
-  }, [actions]);
+    void start();
+  }, [start]);
 
   useEffect(() => {
     design.change(document);
@@ -113,30 +96,7 @@ export function useDesignStorage<D>({
   }, [design]);
 
   return useMemo(
-    () => ({
-      words: app.words,
-      ready: state.ready,
-      id: state.id,
-      name: state.name,
-      unsaved: unsaved(state),
-      status: saveStatus(state),
-      problem: state.problem,
-      autosave: state.autosave,
-      question: state.question,
-      guard: actions.guard,
-      create: actions.create,
-      open: actions.open,
-      save: actions.save,
-      saveAs: actions.saveAs,
-      rename: actions.rename,
-      remove: actions.remove,
-      setAutosave: actions.setAutosave,
-      list: actions.list,
-      openFile: actions.openFile,
-      download: backups.download,
-      backUp: backups.backUp,
-      restore: backups.restore,
-    }),
+    () => ({ words: app.words, ...designView(state), ...actions, ...backups }),
     [app.words, state, actions, backups],
   );
 }

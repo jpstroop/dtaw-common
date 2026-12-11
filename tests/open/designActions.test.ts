@@ -30,9 +30,9 @@ async function started(
   wrap?: (store: DesignStore) => DesignStore,
 ): Promise<Started> {
   const test = openTestDesign({ app, wrap });
-  const actions = designActions(test.design);
+  const { actions, start } = designActions(test.design);
   const asked = answering(test.design, script);
-  await actions.start();
+  await start();
   return { ...test, actions, asked, store: test.design.store };
 }
 
@@ -71,7 +71,34 @@ describe("fileBase", () => {
   });
 });
 
+type Act = (actions: DesignActions<Thing>, id: string) => Promise<unknown>;
+
+const ACTIONS: Readonly<Record<keyof DesignActions<Thing>, Act | undefined>> = {
+  guard: (actions) => actions.guard(),
+  create: (actions) => actions.create("Lid"),
+  open: (actions, id) => actions.open(id),
+  save: (actions) => actions.save(),
+  saveAs: (actions) => actions.saveAs("Copy"),
+  rename: (actions) => actions.rename("Chest"),
+  remove: (actions, id) => actions.remove(id),
+  openFile: (actions) => actions.openFile(sized(3), "Lid.json"),
+  setAutosave: undefined,
+  list: undefined,
+};
+
 describe("designActions", () => {
+  it.each(
+    Object.entries(ACTIONS).filter((entry): entry is [string, Act] => entry[1] !== undefined),
+  )("clears the problem shown as %s begins", async (_name, act) => {
+    const { design, actions, store } = await started();
+    await actions.create("Box");
+    const [box] = await store.list();
+    design.report("old");
+    const acting = act(actions, box?.id ?? "");
+    expect(design.state().problem).toBeUndefined();
+    await acting;
+  });
+
   describe("start", () => {
     it("opens the defaults untitled when nothing is remembered", async () => {
       const { design, shown } = await started();
@@ -111,11 +138,11 @@ describe("designActions", () => {
 
     it("runs once, giving later calls the first call's promise", async () => {
       const test = openTestDesign();
-      const actions = designActions(test.design);
-      const first = actions.start();
-      expect(actions.start()).toBe(first);
+      const { start } = designActions(test.design);
+      const first = start();
+      expect(start()).toBe(first);
       await first;
-      await actions.start();
+      await start();
       expect(test.shown).toEqual([APP.defaults]);
     });
 
@@ -392,6 +419,15 @@ describe("designActions", () => {
       await saving;
       expect(await names(store)).toEqual(["Lid"]);
       expect(design.state()).toMatchObject({ name: "Lid", saved: sized(2) });
+    });
+
+    it("leaves the design's own name out when numbering a name that's taken", async () => {
+      const { design, actions, asked } = await started({ taken: ["keep"] });
+      await actions.create("Box");
+      await actions.create("Box (2)");
+      await actions.rename("Box");
+      expect(asked).toMatchObject([{ kind: "taken", purpose: "rename", kept: "Box (2)" }]);
+      expect(design.state().name).toBe("Box (2)");
     });
 
     it("saves an untitled design under the name", async () => {

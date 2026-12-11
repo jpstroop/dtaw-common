@@ -107,3 +107,37 @@ export function saveStatus(state: OpenState): SaveStatus {
   if (state.writing > 0 || state.waiting) return "saving";
   return state.id === undefined || unsaved(state) ? "notSaved" : "saved";
 }
+
+/** The open design as an app shows it. */
+export interface DesignView {
+  /** Whether the design to start from has been opened. */
+  readonly ready: boolean;
+  /** The open design's id, or undefined while it is untitled. */
+  readonly id: string | undefined;
+  /** The open design's name, "Untitled" while it is untitled. */
+  readonly name: string;
+  /** Whether the open design has changed since it was saved or opened. */
+  readonly unsaved: boolean;
+  /** Whether the open design is kept as it stands: saved, being saved, or not saved. */
+  readonly status: SaveStatus;
+  /** What went wrong last, while it stands. */
+  readonly problem: string | undefined;
+  /** Whether autosave is on. */
+  readonly autosave: boolean;
+  /** The question waiting for the user's answer. */
+  readonly question: Question | undefined;
+}
+
+/** What an app shows of the open design, from what is known about it. */
+export function designView(state: OpenState): DesignView {
+  return {
+    ready: state.ready,
+    id: state.id,
+    name: state.name,
+    unsaved: unsaved(state),
+    status: saveStatus(state),
+    problem: state.problem,
+    autosave: state.autosave,
+    question: state.question,
+  };
+}

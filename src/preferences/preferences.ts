@@ -1,6 +1,6 @@
-import type { Words } from "../app/words";
 import type { BrowserStorage } from "../store/browserStorage";
-import { guarded } from "../store/browserStorage";
+import { guardedStorage } from "../store/browserStorage";
+import type { StorageScope } from "../store/browserStorage";
 
 const ON = "on";
 
@@ -30,21 +30,20 @@ export function openKey(namespace: string): string {
 
 /** Preferences kept in the browser's storage, under the namespace's keys. */
 export function browserPreferences(
-  storage: BrowserStorage,
-  { namespace, words }: { readonly namespace: string; readonly words: Words },
+  browserStorage: BrowserStorage,
+  { namespace, words }: StorageScope,
 ): Preferences {
+  const storage = guardedStorage(browserStorage, words);
   const write = (key: string, value: string | undefined): void => {
-    guarded(words, () => {
-      if (value === undefined) storage.removeItem(key);
-      else storage.setItem(key, value);
-    });
+    if (value === undefined) storage.removeItem(key);
+    else storage.setItem(key, value);
   };
   return {
-    autosave: () => guarded(words, () => storage.getItem(autosaveKey(namespace))) === ON,
+    autosave: () => storage.getItem(autosaveKey(namespace)) === ON,
     setAutosave: (on): void => {
       write(autosaveKey(namespace), on ? ON : undefined);
     },
-    openId: () => guarded(words, () => storage.getItem(openKey(namespace))) ?? undefined,
+    openId: () => storage.getItem(openKey(namespace)) ?? undefined,
     setOpenId: (id): void => {
       write(openKey(namespace), id);
     },

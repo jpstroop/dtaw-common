@@ -73,6 +73,10 @@ export interface OpenDesign<D> {
   readonly renamed: (name: string) => void;
   /** Shows a problem, or clears it with undefined. */
   readonly report: (problem: string | undefined) => void;
+  /** Makes an action that clears the problem shown before it runs `act`. */
+  readonly action: <A extends ReadonlyArray<unknown>, R>(
+    act: (...args: A) => Promise<R>,
+  ) => (...args: A) => Promise<R>;
   /** Runs work on the store, showing a `StoreError` as the problem and giving undefined for it. */
   readonly run: <T>(work: () => Promise<T>) => Promise<T | undefined>;
   /** Asks the question `make` builds, resolving to its answer. */
@@ -126,13 +130,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     dispatch({ type: "writing", by: 1 });
     try {
       const { id } = state;
-      const name =
-        id === undefined
-          ? uniqueName(
-              suggestion(),
-              (await store.list()).map((record) => record.name),
-            )
-          : state.name;
+      const name = id === undefined ? uniqueName(suggestion(), await store.list()) : state.name;
       const record = await store.save({ id, name, text });
       if (writeGeneration === generation) {
         dispatch({ type: "saved", id: record.id, name: record.name, text });
@@ -240,6 +238,12 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     report: (problem): void => {
       dispatch({ type: "problem", problem });
     },
+    action:
+      <A extends ReadonlyArray<unknown>, R>(act: (...args: A) => Promise<R>) =>
+      (...args: A): Promise<R> => {
+        dispatch({ type: "problem", problem: undefined });
+        return act(...args);
+      },
     run: async <T>(work: () => Promise<T>): Promise<T | undefined> => {
       try {
         return await work();

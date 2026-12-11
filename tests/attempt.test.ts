@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { attempt } from "../src/attempt";
+import { promised } from "../src/attempt";
 
 describe("attempt", () => {
   it("returns the result, or an error of the given kind", () => {
@@ -18,5 +19,16 @@ describe("attempt", () => {
         throw new TypeError("a bug");
       }, RangeError),
     ).toThrow(/a bug/);
+  });
+});
+
+describe("promised", () => {
+  it("resolves to the result, or rejects with what is thrown", async () => {
+    await expect(promised(() => 3)).resolves.toBe(3);
+    await expect(
+      promised(() => {
+        throw new RangeError("too big");
+      }),
+    ).rejects.toThrow(/too big/);
   });
 });
