@@ -1,7 +1,7 @@
-import type { OpenDesign } from "../../src/open/openDesign";
-import type { Question } from "../../src/open/question";
-import type { TakenAnswer } from "../../src/open/question";
-import type { UnsavedAnswer } from "../../src/open/question";
+import type { OpenDesign } from "../../src/core/design/openDesign";
+import type { Question } from "../../src/core/design/question";
+import type { TakenAnswer } from "../../src/core/design/question";
+import type { UnsavedAnswer } from "../../src/core/design/question";
 
 /** The answers to give, in order, to each kind of question. */
 export interface Script {

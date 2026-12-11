@@ -1,4 +1,4 @@
-import type { BrowserStorage } from "../../src/store/browserStorage";
+import type { BrowserStorage } from "../../src/core/store/browserStorage";
 
 /** An in-memory stand-in for the browser's storage, with a way to make it refuse. */
 export interface MemoryStorage extends BrowserStorage {

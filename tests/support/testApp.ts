@@ -1,7 +1,7 @@
-import type { BackupEntry } from "../../src/app/designApp";
-import type { DesignApp } from "../../src/app/designApp";
-import { DocumentError } from "../../src/app/documentError";
-import type { Words } from "../../src/app/words";
+import type { BackupEntry } from "../../src/core/app/designApp";
+import type { DesignApp } from "../../src/core/app/designApp";
+import { DocumentError } from "../../src/core/app/documentError";
+import type { Words } from "../../src/core/app/words";
 
 /** The words the tests use. */
 export const WORDS: Words = { singular: "design", plural: "designs" };

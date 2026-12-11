@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import { OpenDialog } from "../../src/components/OpenDialog";
-import type { FileTarget } from "../../src/files/fileTarget";
+import { OpenDialog } from "../../src/ui/dialog/OpenDialog";
+import type { FileTarget } from "../../src/core/backup/fileTarget";
 import { useTestApp } from "./useTestApp";
 
 /**
