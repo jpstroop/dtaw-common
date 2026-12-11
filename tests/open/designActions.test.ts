@@ -160,7 +160,12 @@ describe("designActions", () => {
       });
       const record = await test.design.store.save({ name: "Box", text: sized(2) });
       browserPreferences(test.storage, APP).setOpenId(record.id);
-      await expect(designActions(test.design).start()).rejects.toThrow(TypeError);
+      const { start } = designActions(test.design);
+      await expect(start()).rejects.toThrow(/a bug/);
+      expect(test.shown).toEqual([APP.defaults]);
+      expect(test.design.state()).toMatchObject({ ready: true, id: undefined, name: "Untitled" });
+      await expect(start()).resolves.toBeUndefined();
+      expect(test.shown).toEqual([APP.defaults]);
     });
   });
 
