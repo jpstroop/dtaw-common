@@ -7,9 +7,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { NameDialog } from "../../src/components/NameDialog";
 import { nameTitle } from "../../src/components/NameDialog";
-import { TakenDialog } from "../../src/components/NameDialog";
-import type { TakenAnswer } from "../../src/open/question";
-import type { TakenQuestion } from "../../src/open/question";
 import { WORDS } from "../support/testApp";
 
 function field(): HTMLInputElement {
@@ -77,27 +74,5 @@ describe("NameDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect(onCancel).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("TakenDialog", () => {
-  it("asks whether to replace a design with the name or keep both", () => {
-    const answer = vi.fn<(reply: TakenAnswer) => void>();
-    const question: TakenQuestion = {
-      kind: "taken",
-      purpose: "new",
-      name: "Box",
-      kept: "Box (2)",
-      answer,
-    };
-    render(<TakenDialog words={WORDS} question={question} />);
-    expect(screen.getByRole("dialog", { name: "New design" }).textContent).toContain(
-      "There’s already a design named “Box”. Replace it, or keep both and name this one “Box (2)”?",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
-    fireEvent.click(screen.getByRole("button", { name: "Keep both" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
-    expect(answer.mock.calls).toEqual([["replace"], ["keep"], ["cancel"], ["cancel"]]);
   });
 });

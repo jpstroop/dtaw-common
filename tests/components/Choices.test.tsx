@@ -8,23 +8,25 @@ import { vi } from "vitest";
 import { Choices } from "../../src/components/Choices";
 
 describe("Choices", () => {
-  it("gives each choice a button, in order", () => {
-    const yes = vi.fn<() => void>();
-    const no = vi.fn<() => void>();
+  it("gives each choice a button, in order, giving the value of the one clicked", () => {
+    const onChoose = vi.fn<(value: number) => void>();
     render(
       <Choices
         choices={[
-          { label: "Yes", choose: yes },
-          { label: "No", choose: no },
+          { label: "Yes", value: 1 },
+          { label: "No", value: 2 },
         ]}
+        onChoose={onChoose}
       />,
     );
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Yes",
       "No",
     ]);
+    expect(screen.getByRole("button", { name: "Yes" }).parentElement?.className).toBe(
+      "dtaw-dialog-buttons",
+    );
     fireEvent.click(screen.getByRole("button", { name: "No" }));
-    expect(no).toHaveBeenCalledOnce();
-    expect(yes).not.toHaveBeenCalled();
+    expect(onChoose.mock.calls).toEqual([[2]]);
   });
 });
