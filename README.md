@@ -28,7 +28,7 @@ npm install github:jpstroop/dtaw-storage#v0.3.0
 
 ## Use
 
-Describe the app's document: what the app calls it, how to write it as text and read it back, the backup format, and the document a new design starts from. `parse` throws an `Error` whose message tells the user what's wrong.
+Describe the app's document: what the app calls it, how to write it as text and read it back, the backup format, and the document a new design starts from. `parse` throws a `DocumentError` whose message tells the user what's wrong; anything else it throws, such as a `SyntaxError` from `JSON.parse` that it doesn't turn into a `DocumentError`, is treated as a bug and not shown to the user.
 
 ```tsx
 import { useState } from "react";

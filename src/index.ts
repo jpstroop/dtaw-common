@@ -2,6 +2,7 @@ export type { BackupEntry } from "./app/designApp";
 export type { BackupFormat } from "./app/designApp";
 export type { DesignApp } from "./app/designApp";
 export type { DocumentCodec } from "./app/designApp";
+export { DocumentError } from "./app/documentError";
 export type { Words } from "./app/words";
 
 export { useDesignStorage } from "./hook/useDesignStorage";

@@ -1,5 +1,6 @@
 import type { DesignApp } from "../app/designApp";
 import { attempt } from "../attempt";
+import { attemptAsync } from "../attempt";
 import { uniqueName } from "../names/uniqueName";
 import type { Preferences } from "../preferences/preferences";
 import type { DesignStore } from "../store/designStore";
@@ -62,7 +63,7 @@ export interface OpenDesign<D> {
   /**
    * Saves the open design's changes now, after any save under way. An untitled design is saved
    * under the app's suggested name, or "Untitled", numbered if it is taken. Resolves to whether
-   * the changes were saved.
+   * the changes were saved. A bug in the save rejects this call only; later saves still run.
    */
   readonly write: () => Promise<boolean>;
   /** With autosave on, saves any change now; either way, waits for saves under way. */
@@ -97,14 +98,14 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     state = openReducer(state, action);
     for (const listener of listeners) listener();
   };
-  const reportStoreError = (err: unknown): void => {
-    if (!(err instanceof StoreError)) throw err;
-    dispatch({ type: "problem", problem: err.message });
+  const reported = <T>(result: T | StoreError): T | undefined => {
+    if (!(result instanceof StoreError)) return result;
+    dispatch({ type: "problem", problem: result.message });
+    return undefined;
   };
-  const accessPreferences = (change: () => void): void => {
-    const result = attempt(change, StoreError);
-    if (result instanceof StoreError) reportStoreError(result);
-  };
+  const runSync = <T>(work: () => T): T | undefined => reported(attempt(work, StoreError));
+  const run = async <T>(work: () => Promise<T>): Promise<T | undefined> =>
+    reported(await attemptAsync(work, StoreError));
   const setWaiting = (waiting: boolean): void => {
     if (state.waiting !== waiting) dispatch({ type: "waiting", waiting });
   };
@@ -115,7 +116,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
   };
 
   const remember = (id: string | undefined): void => {
-    accessPreferences(() => {
+    runSync(() => {
       preferences.setOpenId(id);
     });
   };
@@ -129,17 +130,17 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     if (writeGeneration !== generation || text === state.saved) return true;
     dispatch({ type: "writing", by: 1 });
     try {
-      const { id } = state;
-      const name = id === undefined ? uniqueName(suggestion(), await store.list()) : state.name;
-      const record = await store.save({ id, name, text });
-      if (writeGeneration === generation) {
-        dispatch({ type: "saved", id: record.id, name: record.name, text });
-        remember(record.id);
-      }
-      return true;
-    } catch (err) {
-      reportStoreError(err);
-      return false;
+      const saved = await run(async () => {
+        const { id } = state;
+        const name = id === undefined ? uniqueName(suggestion(), await store.list()) : state.name;
+        const record = await store.save({ id, name, text });
+        if (writeGeneration === generation) {
+          dispatch({ type: "saved", id: record.id, name: record.name, text });
+          remember(record.id);
+        }
+        return true;
+      });
+      return saved === true;
     } finally {
       dispatch({ type: "writing", by: -1 });
     }
@@ -149,8 +150,9 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     stopTimer();
     const writeGeneration = generation;
     const text = state.current;
-    writes = writes.then(() => persist(writeGeneration, text));
-    return writes;
+    const written = writes.then(() => persist(writeGeneration, text));
+    writes = written.catch(() => false);
+    return written;
   };
 
   const schedule = (): void => {
@@ -166,7 +168,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     setWaiting(true);
   };
 
-  accessPreferences(() => {
+  runSync(() => {
     dispatch({ type: "autosave", on: preferences.autosave() });
   });
 
@@ -209,12 +211,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
       dispatch({ type: "saved", id, name, text });
       remember(id);
     },
-    remembered: (): string | undefined => {
-      const id = attempt(() => preferences.openId(), StoreError);
-      if (!(id instanceof StoreError)) return id;
-      reportStoreError(id);
-      return undefined;
-    },
+    remembered: () => runSync(() => preferences.openId()),
     suggestion,
     ready: (): void => {
       dispatch({ type: "ready" });
@@ -226,7 +223,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
       else await writes;
     },
     setAutosave: (on): void => {
-      accessPreferences(() => {
+      runSync(() => {
         preferences.setAutosave(on);
       });
       dispatch({ type: "autosave", on });
@@ -244,14 +241,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
         dispatch({ type: "problem", problem: undefined });
         return act(...args);
       },
-    run: async <T>(work: () => Promise<T>): Promise<T | undefined> => {
-      try {
-        return await work();
-      } catch (err) {
-        reportStoreError(err);
-        return undefined;
-      }
-    },
+    run,
     ask: <A>(make: (answer: (reply: A) => void) => Question) =>
       new Promise<A>((resolve) => {
         const question = make((reply) => {

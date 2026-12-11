@@ -1,3 +1,5 @@
+import { DocumentError } from "../app/documentError";
+import { attempt } from "../attempt";
 import { uniqueName } from "../names/uniqueName";
 import type { DesignRecord } from "../store/designStore";
 import type { OpenDesign } from "./openDesign";
@@ -54,7 +56,8 @@ export interface DesignActionSet<D> {
   readonly actions: DesignActions<D>;
   /**
    * Opens the design open on the last visit, or the defaults untitled. It runs once: later calls
-   * give the first call's promise.
+   * give the first call's promise. Should a bug stop it, the defaults are opened and the design
+   * made ready before the error is thrown, and later calls resolve at once.
    */
   readonly start: () => Promise<void>;
 }
@@ -70,13 +73,10 @@ export function fileBase(fileName: string): string {
 }
 
 function parseOrReport<D>(design: OpenDesign<D>, text: string, label: string): D | undefined {
-  try {
-    return design.app.codec.parse(text);
-  } catch (err) {
-    if (!(err instanceof Error)) throw err;
-    design.report(`Could not open ${label}: ${err.message}`);
-    return undefined;
-  }
+  const parsed = attempt(() => design.app.codec.parse(text), DocumentError);
+  if (!(parsed instanceof DocumentError)) return parsed;
+  design.report(`Could not open ${label}: ${parsed.message}`);
+  return undefined;
 }
 
 async function openStored<D>(design: OpenDesign<D>, id: string): Promise<boolean> {
@@ -163,13 +163,17 @@ async function guard<D>(design: OpenDesign<D>): Promise<boolean> {
 }
 
 async function start<D>(design: OpenDesign<D>): Promise<void> {
-  const opened = await design.run(async () => {
-    const remembered = design.remembered();
-    const record = (await design.store.list()).find(({ id }) => id === remembered);
-    return record !== undefined && openStored(design, record.id);
-  });
-  if (opened !== true) design.show(design.app.defaults, undefined);
-  design.ready();
+  let opened: boolean | undefined;
+  try {
+    opened = await design.run(async () => {
+      const remembered = design.remembered();
+      const record = (await design.store.list()).find(({ id }) => id === remembered);
+      return record !== undefined && openStored(design, record.id);
+    });
+  } finally {
+    if (opened !== true) design.show(design.app.defaults, undefined);
+    design.ready();
+  }
 }
 
 async function create<D>(design: OpenDesign<D>, name: string, document: D): Promise<boolean> {
@@ -255,6 +259,10 @@ export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
       list: () => design.run(() => design.store.list()),
       openFile: design.action((text: string, fileName: string) => openFile(design, text, fileName)),
     },
-    start: () => (starting ??= start(design)),
+    start: () =>
+      (starting ??= start(design).catch((err: unknown) => {
+        starting = Promise.resolve();
+        throw err;
+      })),
   };
 }

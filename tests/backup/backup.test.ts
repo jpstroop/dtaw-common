@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { BackupError } from "../../src/backup/backup";
+import { StoreError } from "../../src/store/storeError";
 import { backupEntries } from "../../src/backup/backup";
 import { backupFileName } from "../../src/backup/backup";
 import { restoreEntries } from "../../src/backup/backup";
@@ -31,23 +32,25 @@ describe("backupEntries", () => {
   it("names a design that can't be read", async () => {
     const saved = testStore();
     await saved.save({ name: "Box", text: "{}" });
-    await expect(backupEntries(saved, APP.codec)).rejects.toThrow(BackupError);
+    const error = await backupEntries(saved, APP.codec).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(BackupError);
+    expect(error).toBeInstanceOf(StoreError);
+    expect(error).toHaveProperty("name", "BackupError");
     await expect(backupEntries(saved, APP.codec)).rejects.toThrow(
-      /^“Box” can’t be read: That isn’t a thing\.$/,
+      /^Could not back up: “Box” can’t be read: That isn’t a thing\.$/,
     );
   });
 
-  it("lets an error that isn't an Error through", async () => {
+  it("lets a bug in the app's reader through", async () => {
     const saved = testStore();
     await saved.save({ name: "Box", text: "{}" });
-    const odd: unknown = "odd";
     const codec = {
       ...APP.codec,
       parse: (): never => {
-        throw odd;
+        throw new TypeError("a bug");
       },
     };
-    await expect(backupEntries(saved, codec)).rejects.toBe("odd");
+    await expect(backupEntries(saved, codec)).rejects.toThrow(/a bug/);
   });
 });
 

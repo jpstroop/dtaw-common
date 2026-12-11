@@ -1,8 +1,9 @@
+import { DocumentError } from "../app/documentError";
+import { attempt } from "../attempt";
 import type { FileTarget } from "../files/fileTarget";
 import type { DesignActions } from "../open/designActions";
 import { designFileName } from "../names/fileName";
 import type { OpenDesign } from "../open/openDesign";
-import { BackupError } from "./backup";
 import { backupEntries } from "./backup";
 import { backupFileName } from "./backup";
 import { restoreEntries } from "./backup";
@@ -48,27 +49,19 @@ export function backupActions<D>(
       });
     }),
     backUp: design.action(async (): Promise<void> => {
-      try {
-        await design.run(async () => {
-          const entries = await backupEntries(store, app.codec);
-          await target.save({
-            name: backupFileName(app.namespace),
-            contents: app.backup.serialize(entries),
-            type: "application/json",
-          });
+      await design.run(async () => {
+        const entries = await backupEntries(store, app.codec);
+        await target.save({
+          name: backupFileName(app.namespace),
+          contents: app.backup.serialize(entries),
+          type: "application/json",
         });
-      } catch (err) {
-        if (!(err instanceof BackupError)) throw err;
-        design.report(`Could not back up: ${err.message}`);
-      }
+      });
     }),
     restore: design.action(async (text: string, fileName: string): Promise<string | undefined> => {
-      let entries;
-      try {
-        entries = app.backup.parse(text);
-      } catch (err) {
-        if (!(err instanceof Error)) throw err;
-        design.report(`Could not restore ${fileName}: ${err.message}`);
+      const entries = attempt(() => app.backup.parse(text), DocumentError);
+      if (entries instanceof DocumentError) {
+        design.report(`Could not restore ${fileName}: ${entries.message}`);
         return undefined;
       }
       const restored = await design.run(async () => {

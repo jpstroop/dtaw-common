@@ -183,6 +183,7 @@ describe("openDesign", () => {
     design.change({ size: 2 });
     await expect(design.write()).resolves.toBe(false);
     expect(design.state().problem).toMatch(/storage is full/);
+    expect(design.state().writing).toBe(0);
     storage.refuse(undefined);
     design.change({ size: 3 });
     await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
@@ -193,6 +194,9 @@ describe("openDesign", () => {
   it("shows a refusal to remember as a problem", () => {
     const { storage, design } = openTestDesign();
     storage.refuse("SecurityError");
+    expect(design.remembered()).toBeUndefined();
+    expect(design.state().problem).toMatch(/blocks storage/);
+    design.report(undefined);
     design.setAutosave(true);
     expect(design.state().autosave).toBe(true);
     expect(design.state().problem).toMatch(/blocks storage/);
@@ -206,6 +210,17 @@ describe("openDesign", () => {
     expect(design.state().problem).toMatch(/blocks storage/);
   });
 
+  it("lets a bug in the preferences through", () => {
+    const storage = memoryStorage();
+    const buggy = {
+      ...storage,
+      getItem: (): never => {
+        throw new TypeError("a bug");
+      },
+    };
+    expect(() => openTestDesign({ storage: buggy })).toThrow(/a bug/);
+  });
+
   it("lets any other error through", async () => {
     const { design } = openTestDesign({
       wrap: (store) => ({
@@ -215,7 +230,29 @@ describe("openDesign", () => {
     });
     design.change({ size: 2 });
     await expect(design.write()).rejects.toThrow(/a bug/);
+    expect(design.state()).toMatchObject({ writing: 0, problem: undefined });
     await expect(design.run(() => Promise.reject(new TypeError("a bug")))).rejects.toThrow(/bug/);
+  });
+
+  it("lets a bug in one save through once, and saves again after it", async () => {
+    let bugs = 1;
+    const { design } = openTestDesign({
+      wrap: (store) => ({
+        ...store,
+        save: (entry): ReturnType<typeof store.save> => {
+          if (bugs === 0) return store.save(entry);
+          bugs -= 1;
+          return Promise.reject(new TypeError("a bug"));
+        },
+      }),
+    });
+    design.setAutosave(true);
+    design.ready();
+    design.change({ size: 2 });
+    await expect(design.write()).rejects.toThrow(/a bug/);
+    design.change({ size: 3 });
+    await expect(design.flush()).resolves.toBeUndefined();
+    expect(design.state()).toMatchObject({ id: "id-1", saved: sized(3), writing: 0 });
   });
 
   it("makes actions that clear the problem shown before they run", async () => {
