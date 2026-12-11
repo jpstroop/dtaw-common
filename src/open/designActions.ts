@@ -22,9 +22,11 @@ export interface DesignActions<D> {
   readonly guard: () => Promise<boolean>;
   /**
    * Saves a document, or the app's blank document when left out, as a new design with this name,
-   * and opens it. Any unsaved changes to the open design are lost: call `guard` first.
+   * and opens it. Any unsaved changes to the open design are lost: call `guard` first. Resolves to
+   * whether it created the design: false when the user cancels at a name that is taken, or when
+   * the design can't be saved.
    */
-  readonly create: (name: string, document?: D) => Promise<void>;
+  readonly create: (name: string, document?: D) => Promise<boolean>;
   /** Opens the saved design with this id. */
   readonly open: (id: string) => Promise<void>;
   /** Saves the open design's changes; an untitled design asks for a name, as Save as does. */
@@ -176,13 +178,15 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     guard: fresh(guard),
     create: fresh(async (name: string, document: D = app.blank ?? app.defaults) => {
       const named = await naming("new", name, undefined);
-      if (named === undefined) return;
+      if (named === undefined) return false;
       const created = await design.run(async () => {
         const text = codec.serialize(document);
         design.show(document, await store.save({ name: named.name, text }));
         return true;
       });
-      if (created === true) await replaced(named);
+      if (created !== true) return false;
+      await replaced(named);
+      return true;
     }),
     open: fresh(async (id: string) => {
       if (!(await guard())) return;

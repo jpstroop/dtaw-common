@@ -173,7 +173,7 @@ describe("designActions", () => {
     it("saves the defaults under the name and opens them", async () => {
       const { design, actions, store, shown } = await started();
       design.change({ size: 1 });
-      await actions.create("Box");
+      await expect(actions.create("Box")).resolves.toBe(true);
       expect(await names(store)).toEqual(["Box"]);
       expect(design.state()).toMatchObject({ id: "id-1", name: "Box", saved: sized(1) });
       expect(shown).toEqual([APP.defaults, APP.defaults]);
@@ -206,15 +206,23 @@ describe("designActions", () => {
       await actions.create("Box");
       expect(await names(store)).toEqual(["Box", "Box (2)"]);
       expect((await store.list()).map(({ id }) => id)).toEqual(["id-3", "id-2"]);
-      await actions.create("Box");
+      await expect(actions.create("Box")).resolves.toBe(false);
       expect(await store.list()).toHaveLength(2);
     });
 
     it("stops when the names can't be listed", async () => {
       const { storage, actions, design } = await started();
       storage.refuse("SecurityError");
-      await actions.create("Box");
+      await expect(actions.create("Box")).resolves.toBe(false);
       expect(design.state().problem).toMatch(/blocks storage/);
+    });
+
+    it("resolves to false when the design can't be saved", async () => {
+      const { storage, actions, design } = await started();
+      storage.refuse("QuotaExceededError", "writes");
+      await expect(actions.create("Box")).resolves.toBe(false);
+      expect(design.state().id).toBeUndefined();
+      expect(design.state().problem).toMatch(/storage is full/);
     });
   });
 
