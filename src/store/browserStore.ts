@@ -91,8 +91,8 @@ function writeDocument(
 
 /**
  * A design store in the browser's storage: each design's document under its own key, and one
- * list of every design's record, the most recently saved first, written only when a record
- * changes.
+ * list of every design's record, kept and read the most recently saved first, written only when
+ * a record changes.
  */
 export function browserStore(
   storage: BrowserStorage,
@@ -111,7 +111,7 @@ export function browserStore(
     if (text === null) return [];
     const parsed = attempt((): unknown => JSON.parse(text), SyntaxError);
     if (!isIndex(parsed)) throw new StoreError(unreadable);
-    return parsed;
+    return [...parsed].sort((a, b) => b.saved.localeCompare(a.saved));
   };
   const writeIndex = (index: ReadonlyArray<DesignRecord>): void => {
     guardedCall(() => {

@@ -84,6 +84,16 @@ describe("browserStore", () => {
     expect(await store.list()).toEqual([now, same, { ...old, name: "Older" }]);
   });
 
+  it("reads a list stored out of order newest first, and saves into it in order", async () => {
+    const { storage, store } = setUp();
+    const record = { version: 1, synced: false };
+    const old = { ...record, id: "old", name: "Old", saved: "2020-01-01T00:00:00.000Z" };
+    const fresh = { ...record, id: "new", name: "New", saved: "2026-01-01T00:00:00.000Z" };
+    storage.setItem(indexKey(NAMESPACE), JSON.stringify([old, fresh]));
+    const middle = await store.save({ name: "Mid", text: "m", saved: "2024-01-01T00:00:00.000Z" });
+    expect(await store.list()).toEqual([fresh, middle, old]);
+  });
+
   it("refuses a time it can't read, saving nothing", async () => {
     const { storage, store } = setUp();
     await expect(store.save({ name: "Old", text: "o", saved: "yesterday" })).rejects.toThrow(
