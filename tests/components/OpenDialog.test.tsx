@@ -52,9 +52,9 @@ function openName(): string | null {
 }
 
 describe("OpenDialog", () => {
-  it("says when nothing is saved yet", async () => {
+  it("says when nothing is saved yet, with a class for the app to style", async () => {
     await shown();
-    expect(await screen.findByText("No saved designs yet.")).toBeTruthy();
+    expect((await screen.findByText("No saved designs yet.")).className).toBe("dtaw-empty");
   });
 
   it("lists saved designs, newest first, with when each was saved", async () => {

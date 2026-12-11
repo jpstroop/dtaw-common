@@ -23,6 +23,9 @@ describe("Choices", () => {
       "Yes",
       "No",
     ]);
+    expect(screen.getByRole("button", { name: "Yes" }).parentElement?.className).toBe(
+      "dtaw-dialog-buttons",
+    );
     fireEvent.click(screen.getByRole("button", { name: "No" }));
     expect(onChoose.mock.calls).toEqual([[2]]);
   });
