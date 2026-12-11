@@ -31,9 +31,9 @@ describe("DesignStatus", () => {
   it("shows the open design's name, a mark for unsaved changes and whether it is saved", async () => {
     render(<Status />);
     await waitFor(() => {
-      expect(document.querySelector(".dtaw-open-name")?.textContent).toBe("Untitled");
+      expect(screen.getByRole("status").textContent).toBe("Not saved");
     });
-    expect(screen.getByRole("status").textContent).toBe("Not saved");
+    expect(screen.getByText("Untitled")).toBeTruthy();
     expect(screen.queryByRole("img", { name: "Unsaved changes" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Grow" }));
     expect(screen.getByRole("img", { name: "Unsaved changes" }).textContent).toBe("•");
@@ -42,6 +42,6 @@ describe("DesignStatus", () => {
   it("shows what the app gives in place of the name", () => {
     render(<Status name={<button type="button">Rename me</button>} />);
     expect(screen.getByRole("button", { name: "Rename me" })).toBeTruthy();
-    expect(document.querySelector(".dtaw-open-name")).toBeNull();
+    expect(screen.queryByText("Untitled")).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import { useDesignStorage } from "../../src/hook/useDesignStorage";
 import { SAVE_PAUSE_MS } from "../../src/open/openDesign";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
+import { catchDownloads } from "../support/downloads";
 import { memoryStorage } from "../support/memoryStorage";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
@@ -120,14 +121,7 @@ describe("useDesignStorage", () => {
   });
 
   it("keeps designs in the browser and downloads backups when those options are undefined", async () => {
-    const downloads: Array<string> = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      downloads.push(this.download);
-    });
-    Object.defineProperty(URL, "createObjectURL", { value: () => "blob:file", configurable: true });
-    Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+    const downloads = catchDownloads();
     try {
       const { result } = renderHook(() => {
         const [document, setDocument] = useState(APP.defaults);
@@ -148,11 +142,9 @@ describe("useDesignStorage", () => {
       expect(listed.map(({ name }) => name)).toEqual(["Box"]);
       expect(browserPreferences(localStorage, APP).openId()).toBe(result.current.id);
       await act(() => result.current.backUp());
-      expect(downloads).toEqual(["test-tool-backup.json"]);
+      expect(downloads.names).toEqual(["test-tool-backup.json"]);
     } finally {
-      vi.restoreAllMocks();
-      Reflect.deleteProperty(URL, "createObjectURL");
-      Reflect.deleteProperty(URL, "revokeObjectURL");
+      downloads.restore();
     }
   });
 
