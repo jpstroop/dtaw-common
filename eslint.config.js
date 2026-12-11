@@ -110,8 +110,33 @@ export default defineConfig(
     },
   },
   {
-    name: "long functions, until they are split",
-    files: ["src/components/Toolbar.tsx", "src/open/openDesign.ts"],
-    rules: { "max-lines-per-function": "off" },
+    name: "pure core, free of React, the DOM and the UI",
+    files: ["src/core/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["react", "react-dom", "react/*", "**/ui/**"],
+              message: "Keep the core pure.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        ...[
+          "window",
+          "document",
+          "localStorage",
+          "sessionStorage",
+          "navigator",
+          "URL",
+          "Blob",
+          "HTMLElement",
+        ].map((name) => ({ name, message: "Keep the core free of the DOM." })),
+      ],
+    },
   },
 );

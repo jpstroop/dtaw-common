@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { FileTarget } from "../../src/files/fileTarget";
-import type { DesignStorage } from "../../src/hook/useDesignStorage";
-import { useDesignStorage } from "../../src/hook/useDesignStorage";
+import type { FileTarget } from "../../src/core/backup/fileTarget";
+import type { DesignStorage } from "../../src/ui/storage/useDesignStorage";
+import { useDesignStorage } from "../../src/ui/storage/useDesignStorage";
 import { APP } from "./testApp";
 import type { Thing } from "./testApp";
 

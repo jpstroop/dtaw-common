@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import { DesignStatus } from "../../src/components/DesignStatus";
-import { Toolbar } from "../../src/components/Toolbar";
+import { DesignStatus } from "../../src/ui/status/DesignStatus";
+import { Toolbar } from "../../src/ui/toolbar/Toolbar";
 import { useTestApp } from "./useTestApp";
 
 /**

@@ -1,10 +1,10 @@
-import type { DesignApp } from "../../src/app/designApp";
-import type { OpenDesign } from "../../src/open/openDesign";
-import { openDesign } from "../../src/open/openDesign";
-import { browserPreferences } from "../../src/preferences/preferences";
-import type { BrowserStorage } from "../../src/store/browserStorage";
-import { browserStore } from "../../src/store/browserStore";
-import type { DesignStore } from "../../src/store/designStore";
+import type { DesignApp } from "../../src/core/app/designApp";
+import type { OpenDesign } from "../../src/core/design/openDesign";
+import { openDesign } from "../../src/core/design/openDesign";
+import { browserPreferences } from "../../src/ui/storage/browserStorage";
+import type { BrowserStorage } from "../../src/core/store/browserStorage";
+import { browserStore } from "../../src/ui/storage/browserStorage";
+import type { DesignStore } from "../../src/core/store/designStore";
 import { fixedClock } from "./fixedClock";
 import { memoryStorage } from "./memoryStorage";
 import type { MemoryStorage } from "./memoryStorage";
