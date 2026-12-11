@@ -9,6 +9,7 @@ import { vi } from "vitest";
 import { useState } from "react";
 import type { FileTarget } from "../../src/files/fileTarget";
 import { useDesignStorage } from "../../src/hook/useDesignStorage";
+import { SAVE_PAUSE_MS } from "../../src/open/openDesign";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
 import { memoryStorage } from "../support/memoryStorage";
@@ -118,6 +119,26 @@ describe("useDesignStorage", () => {
     });
   });
 
+  it("starts once in strict mode", async () => {
+    const storage = memoryStorage();
+    const saved = browserStore(storage, APP);
+    const preferences = browserPreferences(storage, APP);
+    preferences.setOpenId((await saved.save({ name: "Box", text: sized(3) })).id);
+    const load = vi.fn(saved.load);
+    const store = { ...saved, load };
+    const { result } = renderHook(
+      () => {
+        const [document, setDocument] = useState(APP.defaults);
+        return useDesignStorage({ app: APP, document, setDocument, store, preferences });
+      },
+      { reactStrictMode: true },
+    );
+    await waitFor(() => {
+      expect(result.current.name).toBe("Box");
+    });
+    expect(load).toHaveBeenCalledOnce();
+  });
+
   it("reopens the design open on the last visit, from the store given", async () => {
     const storage = memoryStorage();
     const store = browserStore(storage, APP);
@@ -143,17 +164,18 @@ describe("useDesignStorage", () => {
       result.current.storage.setAutosave(true);
     });
     await act(() => result.current.storage.saveAs("Box"));
-    act(() => {
-      result.current.setDocument({ size: 5 });
-    });
-    expect(result.current.storage.status).toBe("saving");
-    await act(async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      act(() => {
+        result.current.setDocument({ size: 5 });
+      });
+      expect(result.current.storage.status).toBe("saving");
       window.dispatchEvent(new Event("pagehide"));
-      await Promise.resolve();
-    });
-    await waitFor(() => {
+      await act(() => vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS - 1));
       expect(result.current.storage.status).toBe("saved");
-    });
+    } finally {
+      vi.useRealTimers();
+    }
     const remove = vi.spyOn(window, "removeEventListener");
     unmount();
     expect(remove).toHaveBeenCalledWith("pagehide", expect.any(Function));

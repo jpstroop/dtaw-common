@@ -50,6 +50,14 @@ function refusing(failing: Set<Write>): (store: DesignStore) => DesignStore {
   });
 }
 
+/** A store whose saves land only after other work waiting to run. */
+function slowSaves(store: DesignStore): DesignStore {
+  return {
+    ...store,
+    save: (entry) => new Promise((resolve) => setTimeout(resolve, 0)).then(() => store.save(entry)),
+  };
+}
+
 async function names(store: DesignStore): Promise<ReadonlyArray<string>> {
   return (await store.list()).map(({ name }) => name);
 }
@@ -346,6 +354,17 @@ describe("designActions", () => {
       expect(await names(store)).toEqual(["Chest"]);
       await actions.rename("Chest");
       expect(await names(store)).toEqual(["Chest"]);
+    });
+
+    it("waits for a save under way, so the save doesn't undo the new name", async () => {
+      const { design, actions, store } = await started({}, APP, slowSaves);
+      await actions.create("Box");
+      design.change({ size: 2 });
+      const saving = actions.save();
+      await actions.rename("Lid");
+      await saving;
+      expect(await names(store)).toEqual(["Lid"]);
+      expect(design.state()).toMatchObject({ name: "Lid", saved: sized(2) });
     });
 
     it("saves an untitled design under the name", async () => {
