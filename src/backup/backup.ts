@@ -12,7 +12,7 @@ import { StoreError } from "../store/storeError";
 
 /** A saved design that can't be read, so the designs can't be backed up. */
 export class BackupError extends StoreError {
-  override readonly name = "BackupError";
+  override readonly name: string = "BackupError";
 }
 
 /** The names of the designs a restore added and of those it skipped as already saved. */
