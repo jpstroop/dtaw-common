@@ -4,7 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { SAVE_PAUSE_MS } from "../../../src/core/design/openDesign";
+import { SAVE_PAUSE_MS } from "../../../src/core/design/saving";
 import type { UnsavedAnswer } from "../../../src/core/design/question";
 import { browserPreferences } from "../../../src/core/preference/preferences";
 import { openKey } from "../../../src/core/preference/preferences";

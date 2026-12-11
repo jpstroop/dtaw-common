@@ -9,7 +9,7 @@ import { vi } from "vitest";
 import { useState } from "react";
 import type { FileTarget } from "../../../src/core/backup/fileTarget";
 import { useDesignStorage } from "../../../src/ui/storage/useDesignStorage";
-import { SAVE_PAUSE_MS } from "../../../src/core/design/openDesign";
+import { SAVE_PAUSE_MS } from "../../../src/core/design/saving";
 import { browserPreferences } from "../../../src/core/preference/preferences";
 import { browserStore } from "../../../src/core/store/browserStore";
 import { catchDownloads } from "../../support/downloads";

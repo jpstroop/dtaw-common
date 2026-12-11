@@ -139,9 +139,4 @@ export default defineConfig(
       ],
     },
   },
-  {
-    name: "long functions, until they are split",
-    files: ["src/core/design/openDesign.ts"],
-    rules: { "max-lines-per-function": "off" },
-  },
 );
