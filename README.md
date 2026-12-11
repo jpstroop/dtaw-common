@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/jpstroop/dtaw-common/actions/workflows/ci.yml/badge.svg)](https://github.com/jpstroop/dtaw-common/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/jpstroop/dtaw-common/graph/badge.svg)](https://codecov.io/gh/jpstroop/dtaw-common) [![License](https://img.shields.io/github/license/jpstroop/dtaw-common)](LICENSE)
 
-Saving, opening and managing designs in the browser, for React apps. It gives an app the familiar file actions (New, Open, Save, Save as, Rename and Delete), an Autosave checkbox, backup and restore of every saved design, and the dialogs that go with them.
+The parts that design tools in the browser share, for React apps: saving, opening and managing designs, helpers for an app's pure core, and the shared styles. For saving, it gives an app the familiar file actions (New, Open, Save, Save as, Rename and Delete), an Autosave checkbox, backup and restore of every saved design, and the dialogs that go with them.
 
 It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_designer) and the [molding designer](https://github.com/jpstroop/molding_designer), and works with any app whose design files and backups are JSON.
 

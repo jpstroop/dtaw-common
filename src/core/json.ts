@@ -19,12 +19,18 @@ export function isJSONArray(value: JSONValue | undefined): value is JSONArray {
   return Array.isArray(value);
 }
 
+const CLOSE: unique symbol = Symbol("close");
+
 /**
  * True when a value is JSON: text, a number, true or false, null, or a list or plain object of JSON
  * values. Any number passes, since `JSON.parse` reads one too large for a double as `Infinity`; the
- * readers of each field check it is finite. Nesting of any depth is checked without recursion.
+ * readers of each field check it is finite. A list or object that contains itself, at any depth,
+ * isn't JSON; one shared by several others is. Nesting of any depth is checked without recursion.
  */
 export function isJSONValue(value: unknown): value is JSONValue {
+  const open = new Set<unknown>();
+  const checked = new Set<unknown>();
+  const closing: Array<object> = [];
   const pending: Array<unknown> = [value];
   while (pending.length > 0) {
     const item = pending.pop();
@@ -36,13 +42,24 @@ export function isJSONValue(value: unknown): value is JSONValue {
     ) {
       continue;
     }
-    if (Array.isArray(item)) {
-      for (const entry of item) pending.push(entry);
-    } else if (typeof item === "object" && Object.getPrototypeOf(item) === Object.prototype) {
-      for (const entry of Object.values(item)) pending.push(entry);
-    } else {
-      return false;
+    if (item === CLOSE) {
+      const done = closing.pop();
+      open.delete(done);
+      checked.add(done);
+      continue;
     }
+    if (typeof item !== "object" || open.has(item)) return false;
+    if (checked.has(item)) continue;
+    const entries: ReadonlyArray<unknown> | undefined = Array.isArray(item)
+      ? item
+      : Object.getPrototypeOf(item) === Object.prototype
+        ? Object.values(item)
+        : undefined;
+    if (entries === undefined) return false;
+    open.add(item);
+    closing.push(item);
+    pending.push(CLOSE);
+    for (const entry of entries) pending.push(entry);
   }
   return true;
 }
