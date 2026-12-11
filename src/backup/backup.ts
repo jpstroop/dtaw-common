@@ -19,7 +19,7 @@ export interface RestoreReport {
 
 const NAMED_UP_TO = 3;
 
-const LIST = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+const NAME_LIST = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
 async function everySaved(store: DesignStore): Promise<ReadonlyArray<StoredDesign>> {
   const records = await store.list();
@@ -92,7 +92,7 @@ export function restoreMessage({ added, skipped }: RestoreReport, words: Words):
   const count = (list: ReadonlyArray<string>): string =>
     `${list.length} ${list.length === 1 ? words.singular : words.plural}`;
   const names = (list: ReadonlyArray<string>): string =>
-    LIST.format(list.map((name) => `“${name}”`));
+    NAME_LIST.format(list.map((name) => `“${name}”`));
   if (added.length === 0 && skipped.length === 0) return `The file holds no ${words.plural}.`;
   const addedText =
     added.length > NAMED_UP_TO

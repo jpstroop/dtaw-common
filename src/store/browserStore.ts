@@ -30,7 +30,7 @@ export function documentKey(namespace: string, id: string): string {
   return `${namespace}:design:${id}`;
 }
 
-function isRecord(value: unknown): value is DesignRecord {
+function isDesignRecord(value: unknown): value is DesignRecord {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -49,10 +49,10 @@ function isRecord(value: unknown): value is DesignRecord {
 }
 
 function isIndex(value: unknown): value is ReadonlyArray<DesignRecord> {
-  return Array.isArray(value) && value.every(isRecord);
+  return Array.isArray(value) && value.every(isDesignRecord);
 }
 
-function settled<T>(run: () => T): Promise<T> {
+function asPromise<T>(run: () => T): Promise<T> {
   return new Promise((resolve) => {
     resolve(run());
   });
@@ -95,35 +95,35 @@ export function browserStore(
 ): DesignStore {
   const unreadable = `The list of saved ${words.plural} in this browser can’t be read.`;
   const gone = `That ${words.singular} is no longer saved in this browser.`;
-  const call = <T>(run: () => T): T => guarded(words, run);
+  const guardedCall = <T>(run: () => T): T => guarded(words, run);
   const readIndex = (): ReadonlyArray<DesignRecord> => {
-    const text = call(() => storage.getItem(indexKey(namespace)));
+    const text = guardedCall(() => storage.getItem(indexKey(namespace)));
     if (text === null) return [];
     const parsed = attempt((): unknown => JSON.parse(text), SyntaxError);
     if (!isIndex(parsed)) throw new StoreError(unreadable);
     return parsed;
   };
   const writeIndex = (index: ReadonlyArray<DesignRecord>): void => {
-    call(() => {
+    guardedCall(() => {
       storage.setItem(indexKey(namespace), JSON.stringify(index));
     });
   };
-  const known = (index: ReadonlyArray<DesignRecord>, id: string): DesignRecord => {
+  const requireRecord = (index: ReadonlyArray<DesignRecord>, id: string): DesignRecord => {
     const record = index.find((entry) => entry.id === id);
     if (record === undefined) throw new StoreError(gone);
     return record;
   };
   return {
-    list: () => settled(() => [...readIndex()].sort((a, b) => b.saved.localeCompare(a.saved))),
+    list: () => asPromise(() => [...readIndex()].sort((a, b) => b.saved.localeCompare(a.saved))),
     load: (id) =>
-      settled(() => {
-        const record = known(readIndex(), id);
-        const text = call(() => storage.getItem(documentKey(namespace, id)));
+      asPromise(() => {
+        const record = requireRecord(readIndex(), id);
+        const text = guardedCall(() => storage.getItem(documentKey(namespace, id)));
         if (text === null) throw new StoreError(gone);
         return { ...record, text };
       }),
     save: ({ id = newId(), name, text, saved: when = now() }: DesignEntry) =>
-      settled(() => {
+      asPromise(() => {
         const saved = savedTime(when);
         if (saved === undefined) {
           throw new StoreError(`That ${words.singular} can’t be saved with the time “${when}”.`);
@@ -137,15 +137,15 @@ export function browserStore(
         return record;
       }),
     rename: (id, name) =>
-      settled(() => {
+      asPromise(() => {
         const index = readIndex();
-        known(index, id);
+        requireRecord(index, id);
         writeIndex(index.map((entry) => (entry.id === id ? { ...entry, name } : entry)));
       }),
     remove: (id) =>
-      settled(() => {
+      asPromise(() => {
         writeIndex(readIndex().filter((entry) => entry.id !== id));
-        call(() => {
+        guardedCall(() => {
           storage.removeItem(documentKey(namespace, id));
         });
       }),

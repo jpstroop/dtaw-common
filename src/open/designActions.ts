@@ -54,7 +54,7 @@ export interface DesignActions<D> {
   readonly openFile: (text: string, fileName: string) => Promise<void>;
 }
 
-interface Naming {
+interface ResolvedName {
   readonly name: string;
   readonly replace: string | undefined;
 }
@@ -69,7 +69,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
   const { app, store } = design;
   const { codec } = app;
 
-  const parsed = (text: string, label: string): D | undefined => {
+  const parseOrReport = (text: string, label: string): D | undefined => {
     try {
       return codec.parse(text);
     } catch (err) {
@@ -79,11 +79,11 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     }
   };
 
-  const naming = async (
+  const resolveName = async (
     purpose: NamePurpose,
     name: string,
     own: string | undefined,
-  ): Promise<Naming | undefined> => {
+  ): Promise<ResolvedName | undefined> => {
     const records = await design.run(() => store.list());
     if (records === undefined) return undefined;
     const others = records.filter((record) => record.id !== own);
@@ -110,12 +110,12 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     }
   };
 
-  const replaced = async ({ replace }: Naming): Promise<void> => {
+  const removeReplaced = async ({ replace }: ResolvedName): Promise<void> => {
     if (replace !== undefined) await design.run(() => store.remove(replace));
   };
 
   const saveAs = async (name: string): Promise<boolean> => {
-    const named = await naming("saveAs", name, undefined);
+    const named = await resolveName("saveAs", name, undefined);
     if (named === undefined) return false;
     const saved = await design.run(async () => {
       const text = design.state().current;
@@ -123,7 +123,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
       return true;
     });
     if (saved !== true) return false;
-    await replaced(named);
+    await removeReplaced(named);
     return true;
   };
 
@@ -156,7 +156,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     }
   };
 
-  const fresh =
+  const clearingProblem =
     <A extends ReadonlyArray<unknown>, R>(action: (...args: A) => Promise<R>) =>
     (...args: A): Promise<R> => {
       design.report(undefined);
@@ -169,7 +169,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
       const record = (await store.list()).find(({ id }) => id === remembered);
       if (record === undefined) return false;
       const stored = await store.load(record.id);
-      const document = parsed(stored.text, `“${stored.name}”`);
+      const document = parseOrReport(stored.text, `“${stored.name}”`);
       if (document === undefined) return false;
       design.show(document, stored);
       return true;
@@ -181,9 +181,9 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
 
   return {
     start: () => (starting ??= start()),
-    guard: fresh(guard),
-    create: fresh(async (name: string, document: D = app.blank ?? app.defaults) => {
-      const named = await naming("new", name, undefined);
+    guard: clearingProblem(guard),
+    create: clearingProblem(async (name: string, document: D = app.blank ?? app.defaults) => {
+      const named = await resolveName("new", name, undefined);
       if (named === undefined) return false;
       const created = await design.run(async () => {
         const text = codec.serialize(document);
@@ -191,31 +191,31 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
         return true;
       });
       if (created !== true) return false;
-      await replaced(named);
+      await removeReplaced(named);
       return true;
     }),
-    open: fresh(async (id: string) => {
+    open: clearingProblem(async (id: string) => {
       if (!(await guard())) return;
       await design.run(async () => {
         const stored = await store.load(id);
-        const document = parsed(stored.text, `“${stored.name}”`);
+        const document = parseOrReport(stored.text, `“${stored.name}”`);
         if (document !== undefined) design.show(document, stored);
       });
     }),
-    save: fresh(async () => {
+    save: clearingProblem(async () => {
       await save();
     }),
-    saveAs: fresh(async (name: string) => {
+    saveAs: clearingProblem(async (name: string) => {
       await saveAs(name);
     }),
-    rename: fresh(async (name: string) => {
+    rename: clearingProblem(async (name: string) => {
       const { id } = design.state();
       if (id === undefined) {
         await saveAs(name);
         return;
       }
       if (name === design.state().name) return;
-      const named = await naming("rename", name, id);
+      const named = await resolveName("rename", name, id);
       if (named === undefined) return;
       const renamed = await design.run(async () => {
         await design.flush();
@@ -223,9 +223,9 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
         design.renamed(named.name);
         return true;
       });
-      if (renamed === true) await replaced(named);
+      if (renamed === true) await removeReplaced(named);
     }),
-    remove: fresh(async (id: string) => {
+    remove: clearingProblem(async (id: string) => {
       const open = id === design.state().id;
       if (open && !(await guard())) return;
       await design.run(async () => {
@@ -235,8 +235,8 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     }),
     setAutosave: design.setAutosave,
     list: () => design.run(() => store.list()),
-    openFile: fresh(async (text: string, fileName: string) => {
-      const document = parsed(text, fileName);
+    openFile: clearingProblem(async (text: string, fileName: string) => {
+      const document = parseOrReport(text, fileName);
       if (document === undefined || !(await guard())) return;
       const normalized = codec.serialize(document);
       const name = fileBase(fileName);
@@ -244,7 +244,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
         const records = await store.list();
         const match = records.find((record) => record.name === name);
         const same = match !== undefined && (await store.load(match.id)).text === normalized;
-        const record =
+        const toOpen =
           match !== undefined && same
             ? match
             : await store.save({
@@ -254,7 +254,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
                 ),
                 text: normalized,
               });
-        design.show(document, record);
+        design.show(document, toOpen);
       });
     }),
   };

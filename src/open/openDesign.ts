@@ -85,7 +85,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
   const displays = new Set<(document: D) => void>();
   let state = initialState(app.codec.serialize(app.defaults), false);
   let latest = app.defaults;
-  let serial = 0;
+  let generation = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let writes: Promise<boolean> = Promise.resolve(true);
 
@@ -93,13 +93,13 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     state = openReducer(state, action);
     for (const listener of listeners) listener();
   };
-  const refused = (err: unknown): void => {
+  const reportStoreError = (err: unknown): void => {
     if (!(err instanceof StoreError)) throw err;
     dispatch({ type: "problem", problem: err.message });
   };
-  const prefer = (change: () => void): void => {
+  const accessPreferences = (change: () => void): void => {
     const result = attempt(change, StoreError);
-    if (result instanceof StoreError) refused(result);
+    if (result instanceof StoreError) reportStoreError(result);
   };
   const setWaiting = (waiting: boolean): void => {
     if (state.waiting !== waiting) dispatch({ type: "waiting", waiting });
@@ -111,18 +111,18 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
   };
 
   const remember = (id: string | undefined): void => {
-    prefer(() => {
+    accessPreferences(() => {
       preferences.setOpenId(id);
     });
   };
   const suggestion = (): string => app.suggestName?.(latest) ?? UNTITLED;
-  const leave = (): void => {
+  const dropPendingSaves = (): void => {
     stopTimer();
-    serial += 1;
+    generation += 1;
   };
 
-  const persist = async (mine: number, text: string): Promise<boolean> => {
-    if (mine !== serial || text === state.saved) return true;
+  const persist = async (writeGeneration: number, text: string): Promise<boolean> => {
+    if (writeGeneration !== generation || text === state.saved) return true;
     dispatch({ type: "writing", by: 1 });
     try {
       const { id } = state;
@@ -134,13 +134,13 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
             )
           : state.name;
       const record = await store.save({ id, name, text });
-      if (mine === serial) {
+      if (writeGeneration === generation) {
         dispatch({ type: "saved", id: record.id, name: record.name, text });
         remember(record.id);
       }
       return true;
     } catch (err) {
-      refused(err);
+      reportStoreError(err);
       return false;
     } finally {
       dispatch({ type: "writing", by: -1 });
@@ -149,9 +149,9 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
 
   const write = (): Promise<boolean> => {
     stopTimer();
-    const mine = serial;
+    const writeGeneration = generation;
     const text = state.current;
-    writes = writes.then(() => persist(mine, text));
+    writes = writes.then(() => persist(writeGeneration, text));
     return writes;
   };
 
@@ -168,7 +168,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
     setWaiting(true);
   };
 
-  prefer(() => {
+  accessPreferences(() => {
     dispatch({ type: "autosave", on: preferences.autosave() });
   });
 
@@ -195,7 +195,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
       schedule();
     },
     show: (document, saved): void => {
-      leave();
+      dropPendingSaves();
       latest = document;
       dispatch({
         type: "opened",
@@ -207,14 +207,14 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
       for (const display of displays) display(document);
     },
     adopt: ({ id, name }, text): void => {
-      leave();
+      dropPendingSaves();
       dispatch({ type: "saved", id, name, text });
       remember(id);
     },
     remembered: (): string | undefined => {
       const id = attempt(() => preferences.openId(), StoreError);
       if (!(id instanceof StoreError)) return id;
-      refused(id);
+      reportStoreError(id);
       return undefined;
     },
     suggestion,
@@ -228,7 +228,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
       else await writes;
     },
     setAutosave: (on): void => {
-      prefer(() => {
+      accessPreferences(() => {
         preferences.setAutosave(on);
       });
       dispatch({ type: "autosave", on });
@@ -244,7 +244,7 @@ export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>):
       try {
         return await work();
       } catch (err) {
-        refused(err);
+        reportStoreError(err);
         return undefined;
       }
     },

@@ -12,8 +12,8 @@ import { openKey } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
 import type { DesignStore } from "../../src/store/designStore";
 import { memoryStorage } from "../support/memoryStorage";
-import { openTestDesign } from "../support/setUp";
-import type { TestDesign } from "../support/setUp";
+import { openTestDesign } from "../support/testDesign";
+import type { TestDesign } from "../support/testDesign";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
 
