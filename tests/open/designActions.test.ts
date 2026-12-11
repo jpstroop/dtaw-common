@@ -29,7 +29,7 @@ async function started(
   app: DesignApp<Thing> = APP,
   wrap?: (store: DesignStore) => DesignStore,
 ): Promise<Started> {
-  const test = openTestDesign(app, wrap);
+  const test = openTestDesign({ app, wrap });
   const actions = designActions(test.design);
   const asked = answering(test.design, script);
   await actions.start();
@@ -122,11 +122,13 @@ describe("designActions", () => {
     it("lets an error that isn't an Error through", async () => {
       const odd: unknown = "odd";
       const test = openTestDesign({
-        ...APP,
-        codec: {
-          ...APP.codec,
-          parse: () => {
-            throw odd;
+        app: {
+          ...APP,
+          codec: {
+            ...APP.codec,
+            parse: () => {
+              throw odd;
+            },
           },
         },
       });

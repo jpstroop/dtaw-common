@@ -7,18 +7,19 @@ import { documentKey } from "../../src/store/browserStore";
 import { indexKey } from "../../src/store/browserStore";
 import type { DesignStore } from "../../src/store/designStore";
 import { StoreError } from "../../src/store/storeError";
-import { fixedClock } from "../support/memoryStorage";
 import { memoryStorage } from "../support/memoryStorage";
 import type { MemoryStorage } from "../support/memoryStorage";
-import { WORDS } from "../support/memoryStorage";
+import { APP } from "../support/testApp";
+import { WORDS } from "../support/testApp";
+import { testStore } from "../support/testDesign";
 
-const NAMESPACE = "test-tool";
+const NAMESPACE = APP.namespace;
 
 function setUp(): { readonly storage: MemoryStorage; readonly store: DesignStore } {
   const storage = memoryStorage();
   return {
     storage,
-    store: browserStore(storage, { namespace: NAMESPACE, words: WORDS, ...fixedClock() }),
+    store: testStore(storage),
   };
 }
 

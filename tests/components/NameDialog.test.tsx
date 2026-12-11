@@ -9,7 +9,7 @@ import { NameDialog } from "../../src/components/NameDialog";
 import { nameTitle } from "../../src/components/NameDialog";
 import { TakenDialog } from "../../src/components/NameDialog";
 import type { TakenQuestion } from "../../src/open/question";
-import { WORDS } from "../support/memoryStorage";
+import { WORDS } from "../support/testApp";
 
 function field(): HTMLInputElement {
   return screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });

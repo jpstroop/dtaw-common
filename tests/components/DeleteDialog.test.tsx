@@ -6,7 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { DeleteDialog } from "../../src/components/DeleteDialog";
-import { WORDS } from "../support/memoryStorage";
+import { WORDS } from "../support/testApp";
 
 describe("DeleteDialog", () => {
   it("asks before deleting, and cancels with Cancel or Escape", () => {

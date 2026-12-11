@@ -7,7 +7,7 @@ import { guarded } from "../../src/store/browserStorage";
 import { localStorageArea } from "../../src/store/browserStorage";
 import { StoreError } from "../../src/store/storeError";
 import { memoryStorage } from "../support/memoryStorage";
-import { WORDS } from "../support/memoryStorage";
+import { WORDS } from "../support/testApp";
 
 afterEach(() => {
   vi.unstubAllGlobals();
