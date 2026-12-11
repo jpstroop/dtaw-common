@@ -70,13 +70,23 @@ describe("the component styles", () => {
   it("take every font, type size and space from the tokens", () => {
     const fonts = declarations(/^font-family$/);
     const sizes = declarations(/^font-size$/);
-    const spaces = declarations(/^(padding|margin|gap)(-[a-z]+)?$/).flatMap((value) =>
-      value.split(/\s+/),
+    const spaces = declarations(/^((padding|margin|gap)(-[a-z]+)?|top|right|bottom|left)$/).flatMap(
+      (value) => value.split(/\s+/),
     );
     expect([fonts.length, sizes.length, spaces.length].every((count) => count > 0)).toBe(true);
     expect(fonts.filter((value) => value !== "var(--sans)")).toEqual([]);
     expect(sizes.filter((value) => !/^var\(--text-[a-z0-9]+\)$/.test(value))).toEqual([]);
     expect(spaces.filter((value) => !/^(0|auto|var\(--space-[1-9]\))$/.test(value))).toEqual([]);
+  });
+
+  it("inset from the viewport's edges by the space tokens", () => {
+    const viewport = rules().flatMap(({ declarations: all }) =>
+      all.flatMap(([, value]) => value.match(/100v[wh][^,)]*\)?/g) ?? []),
+    );
+    expect(viewport.length).toBeGreaterThan(0);
+    expect(
+      viewport.filter((value) => !/^100v[wh]( - \d \* var\(--space-[1-9]\))?$/.test(value)),
+    ).toEqual([]);
   });
 
   it("name every class with the dtaw- prefix", () => {

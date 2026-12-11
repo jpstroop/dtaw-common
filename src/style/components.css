@@ -234,8 +234,8 @@
 /* Dialogs */
 
 .dtaw-dialog {
-  width: min(40rem, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
+  width: min(40rem, calc(100vw - 2 * var(--space-8)));
+  max-height: calc(100vh - 4 * var(--space-8));
   padding: 0;
   background: var(--panel);
   border: 1px solid var(--line-strong);
@@ -252,11 +252,11 @@
 }
 
 .dtaw-dialog-narrow {
-  width: min(28rem, calc(100vw - 32px));
+  width: min(28rem, calc(100vw - 2 * var(--space-8)));
 }
 
 .dtaw-dialog-wide {
-  width: min(54rem, calc(100vw - 32px));
+  width: min(54rem, calc(100vw - 2 * var(--space-8)));
 }
 
 .dtaw-dialog-body {
@@ -292,15 +292,15 @@
 
 .dtaw-message-bar {
   position: fixed;
-  top: 12px;
-  right: 16px;
-  left: 16px;
+  top: var(--space-6);
+  right: var(--space-8);
+  left: var(--space-8);
   z-index: 20;
   display: flex;
   align-items: center;
   gap: var(--space-4);
   width: fit-content;
-  max-width: min(640px, calc(100vw - 32px));
+  max-width: min(640px, calc(100vw - 2 * var(--space-8)));
   margin: 0 auto;
 }
 
