@@ -39,6 +39,13 @@ describe("DesignStatus", () => {
     expect(screen.getByRole("img", { name: "Unsaved changes" }).textContent).toBe("•");
   });
 
+  it("needs only the open design's name, unsaved changes and status", () => {
+    render(<DesignStatus storage={{ name: "Box", unsaved: true, status: "saving" }} />);
+    expect(screen.getByText("Box")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Saving…");
+  });
+
   it("shows what the app gives in place of the name", () => {
     render(<Status name={<button type="button">Rename me</button>} />);
     expect(screen.getByRole("button", { name: "Rename me" })).toBeTruthy();
