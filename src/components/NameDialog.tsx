@@ -3,8 +3,6 @@ import { useId } from "react";
 import { useState } from "react";
 import type { Words } from "../app/words";
 import type { NamePurpose } from "../open/question";
-import type { TakenQuestion } from "../open/question";
-import { Choices } from "./Choices";
 import { Modal } from "./Modal";
 
 const SUBMIT: Readonly<Record<NamePurpose, string>> = {
@@ -23,56 +21,6 @@ export function nameTitle(purpose: NamePurpose, { singular }: Words): string {
     case "rename":
       return `Rename ${singular}`;
   }
-}
-
-/**
- * Asks whether to replace the design that has a name already taken, or keep both and number the
- * new name. Escape cancels.
- */
-export function TakenDialog({
-  words,
-  question,
-}: {
-  readonly words: Words;
-  readonly question: TakenQuestion;
-}): JSX.Element {
-  const { purpose, name, kept, answer } = question;
-  return (
-    <Modal
-      className="dtaw-name-dialog"
-      title={nameTitle(purpose, words)}
-      onCancel={() => {
-        answer("cancel");
-      }}
-    >
-      <p className="dtaw-dialog-text">
-        There’s already a {words.singular} named “{name}”. Replace it, or keep both and name this
-        one “{kept}”?
-      </p>
-      <Choices
-        choices={[
-          {
-            label: "Replace",
-            choose: (): void => {
-              answer("replace");
-            },
-          },
-          {
-            label: "Keep both",
-            choose: (): void => {
-              answer("keep");
-            },
-          },
-          {
-            label: "Cancel",
-            choose: (): void => {
-              answer("cancel");
-            },
-          },
-        ]}
-      />
-    </Modal>
-  );
 }
 
 /**

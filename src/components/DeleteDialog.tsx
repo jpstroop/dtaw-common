@@ -21,9 +21,12 @@ export function DeleteDialog({
       <p className="dtaw-dialog-text">Delete “{name}”? This can’t be undone.</p>
       <Choices
         choices={[
-          { label: "Delete", choose: onDelete },
-          { label: "Cancel", choose: onCancel },
+          { label: "Delete", value: onDelete },
+          { label: "Cancel", value: onCancel },
         ]}
+        onChoose={(choose) => {
+          choose();
+        }}
       />
     </Modal>
   );

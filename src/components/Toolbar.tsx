@@ -5,8 +5,8 @@ import type { NamePurpose } from "../open/question";
 import { DeleteDialog } from "./DeleteDialog";
 import { NameDialog } from "./NameDialog";
 import { OpenDialog } from "./OpenDialog";
-import { TakenDialog } from "./NameDialog";
-import { UnsavedPrompt } from "./UnsavedPrompt";
+import { TakenDialog } from "./TakenDialog";
+import { UnsavedDialog } from "./UnsavedDialog";
 
 type Asking =
   | { readonly kind: "idle" }
@@ -67,7 +67,7 @@ export function Toolbar<D>({
   const questionDialog = (): JSX.Element | undefined => {
     switch (question?.kind) {
       case "unsaved":
-        return <UnsavedPrompt question={question} />;
+        return <UnsavedDialog question={question} />;
       case "taken":
         return <TakenDialog words={words} question={question} />;
       case "name":
