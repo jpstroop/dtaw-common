@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { useEffect } from "react";
+import { useRef } from "react";
 import { Button } from "../control/controls";
 
 /** How long a message that isn't an error stays, in milliseconds. */
@@ -13,7 +14,9 @@ export interface StatusMessage {
 
 /**
  * A message at the top of the page: one that isn't an error goes after {@link MESSAGE_MS}, and an
- * error stays until Dismiss. Either way `onDismiss` is called to clear it.
+ * error stays until Dismiss. Either way `onDismiss` is called to clear it. The wait starts again
+ * only for a new message: a new `onDismiss` on each render keeps it going, and the latest one is
+ * called.
  */
 export function MessageBar({
   message,
@@ -24,13 +27,19 @@ export function MessageBar({
   /** Clears the message. */
   readonly onDismiss: () => void;
 }): JSX.Element {
+  const dismiss = useRef(onDismiss);
+  useEffect(() => {
+    dismiss.current = onDismiss;
+  }, [onDismiss]);
   useEffect(() => {
     if (message === undefined || message.error) return undefined;
-    const timer = setTimeout(onDismiss, MESSAGE_MS);
+    const timer = setTimeout(() => {
+      dismiss.current();
+    }, MESSAGE_MS);
     return (): void => {
       clearTimeout(timer);
     };
-  }, [message, onDismiss]);
+  }, [message]);
   const error = message?.error === true;
   return (
     <div className="dtaw-message-bar">

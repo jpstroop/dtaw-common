@@ -67,6 +67,18 @@ describe("MessageBar", () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
+  it("keeps the wait going when only onDismiss changes, and calls the latest one", () => {
+    const message = { text: "Saved.", error: false };
+    const first = vi.fn<() => void>();
+    const latest = vi.fn<() => void>();
+    const { rerender } = render(<MessageBar message={message} onDismiss={first} />);
+    wait(MESSAGE_MS - 1);
+    rerender(<MessageBar message={message} onDismiss={latest} />);
+    wait(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
+  });
+
   it("shows an empty status with no message", () => {
     const onDismiss = vi.fn<() => void>();
     render(<MessageBar message={undefined} onDismiss={onDismiss} />);

@@ -95,7 +95,7 @@ The theme chosen is kept for the whole site, in the browser's local storage. Put
 </head>
 ```
 
-`<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message.
+`<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message. Only a new message starts the six seconds again, so `onDismiss` need not keep the same identity between renders.
 
 ## Development
 
