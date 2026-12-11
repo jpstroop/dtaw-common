@@ -3,14 +3,15 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  publicDir: "src/style",
   build: {
     outDir: "lib",
     emptyOutDir: true,
-    copyPublicDir: false,
+    copyPublicDir: true,
     lib: {
-      entry: "src/index.ts",
+      entry: { "dtaw-common": "src/index.ts", core: "src/core/index.ts" },
       formats: ["es"],
-      fileName: "dtaw-storage",
+      fileName: (_format, name) => `${name}.js`,
     },
     rolldownOptions: {
       external: ["react", "react-dom", "react/jsx-runtime"],

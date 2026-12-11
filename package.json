@@ -1,5 +1,5 @@
 {
-  "name": "dtaw-storage",
+  "name": "dtaw-common",
   "version": "0.4.0",
   "description": "Save, open and manage designs in the browser, for React apps.",
   "private": true,
@@ -14,8 +14,14 @@
   "exports": {
     ".": {
       "types": "./lib/types/index.d.ts",
-      "default": "./lib/dtaw-storage.js"
-    }
+      "default": "./lib/dtaw-common.js"
+    },
+    "./core": {
+      "types": "./lib/types/core/index.d.ts",
+      "default": "./lib/core.js"
+    },
+    "./tokens.css": "./lib/tokens.css",
+    "./components.css": "./lib/components.css"
   },
   "scripts": {
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
