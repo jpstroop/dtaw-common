@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useReducer } from "react";
 import { COPY_LOCALE } from "../app/words";
 import type { Words } from "../app/words";
-import type { DesignStorage } from "../hook/useDesignStorage";
+import type { DesignControls } from "../hook/useDesignStorage";
 import type { DesignRecord } from "../store/designStore";
 import { savedTime } from "../store/savedTime";
 import { Button } from "./controls";
@@ -81,58 +81,89 @@ function SavedItem({
   );
 }
 
+function SavedList({
+  records,
+  storage,
+  onClose,
+  onDelete,
+}: {
+  readonly records: ReadonlyArray<DesignRecord>;
+  readonly storage: DesignControls;
+  readonly onClose: () => void;
+  readonly onDelete: (record: DesignRecord) => void;
+}): JSX.Element {
+  const { words, id } = storage;
+  if (records.length === 0) return <p className="dtaw-empty">No saved {words.plural} yet.</p>;
+  return (
+    <ul className="dtaw-saved-list" aria-label={`Saved ${words.plural}`}>
+      {records.map((record) => (
+        <SavedItem
+          key={record.id}
+          record={record}
+          words={words}
+          onOpen={
+            record.id === id
+              ? undefined
+              : (): void => {
+                  onClose();
+                  void storage.open(record.id);
+                }
+          }
+          onDownload={() => {
+            void storage.download(record.id);
+          }}
+          onDelete={() => {
+            onDelete(record);
+          }}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function useListing(
+  list: DesignControls["list"],
+): readonly [Listing, (action: ListingAction) => void, () => Promise<void>] {
+  const [listing, dispatch] = useReducer(listingReducer, UNLISTED);
+  const refresh = useCallback(async (): Promise<void> => {
+    const listed = await list();
+    if (listed !== undefined) dispatch({ type: "listed", records: listed });
+  }, [list]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return [listing, dispatch, refresh];
+}
+
 /**
  * Lists the saved designs, the most recently saved first with when each was saved, if that can be
  * read, to open, download or delete one; opens a design file; and backs up every saved design or
  * restores a backup. Close or Escape calls `onClose`, as opening a design does.
  */
-export function OpenDialog<D>({
+export function OpenDialog({
   storage,
   onClose,
 }: {
-  readonly storage: DesignStorage<D>;
+  readonly storage: DesignControls;
   readonly onClose: () => void;
 }): JSX.Element {
-  const [{ records, deleting, note }, dispatch] = useReducer(listingReducer, UNLISTED);
-  const { words, id, problem, list } = storage;
-  const refresh = useCallback(async (): Promise<void> => {
-    const listed = await list();
-    if (listed !== undefined) dispatch({ type: "listed", records: listed });
-  }, [list]);
+  const [{ records, deleting, note }, dispatch, refresh] = useListing(storage.list);
+  const { words, problem } = storage;
   const cantRead = (fileName: string): void => {
     dispatch({ type: "note", note: unreadable(fileName) });
   };
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
   return (
     <Modal className="dtaw-open-dialog" title={`Open ${words.singular}`} onCancel={onClose}>
       <Problem problem={problem} />
-      {records?.length === 0 && <p className="dtaw-empty">No saved {words.plural} yet.</p>}
-      {records !== undefined && records.length > 0 && (
-        <ul className="dtaw-saved-list" aria-label={`Saved ${words.plural}`}>
-          {records.map((record) => (
-            <SavedItem
-              key={record.id}
-              record={record}
-              words={words}
-              onOpen={
-                record.id === id
-                  ? undefined
-                  : (): void => {
-                      onClose();
-                      void storage.open(record.id);
-                    }
-              }
-              onDownload={() => {
-                void storage.download(record.id);
-              }}
-              onDelete={() => {
-                dispatch({ type: "deleting", record });
-              }}
-            />
-          ))}
-        </ul>
+      {records !== undefined && (
+        <SavedList
+          records={records}
+          storage={storage}
+          onClose={onClose}
+          onDelete={(record) => {
+            dispatch({ type: "deleting", record });
+          }}
+        />
       )}
       <div className="dtaw-dialog-buttons">
         <FilePicker

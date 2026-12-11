@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { useState } from "react";
-import type { DesignStorage } from "../hook/useDesignStorage";
+import type { DesignControls } from "../hook/useDesignStorage";
 import type { NamePurpose } from "../open/question";
 import { Button } from "./controls";
 import { Problem } from "./controls";
@@ -27,11 +27,11 @@ const IDLE: Asking = { kind: "idle" };
  * New asks about unsaved changes first, then asks for a name, or calls `onNew` when given, for an
  * app that starts new designs its own way and then calls `storage.create`.
  */
-export function Toolbar<D>({
+export function Toolbar({
   storage,
   onNew,
 }: {
-  readonly storage: DesignStorage<D>;
+  readonly storage: DesignControls;
   readonly onNew?: (() => void) | undefined;
 }): JSX.Element {
   const [asking, setAsking] = useState<Asking>(IDLE);

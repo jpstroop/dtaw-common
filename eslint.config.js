@@ -111,11 +111,7 @@ export default defineConfig(
   },
   {
     name: "long functions, until they are split",
-    files: [
-      "src/components/OpenDialog.tsx",
-      "src/components/Toolbar.tsx",
-      "src/open/openDesign.ts",
-    ],
+    files: ["src/components/Toolbar.tsx", "src/open/openDesign.ts"],
     rules: { "max-lines-per-function": "off" },
   },
 );

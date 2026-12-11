@@ -46,6 +46,14 @@ export interface DesignStorage<D> extends DesignView, DesignActions<D>, BackupAc
 }
 
 /**
+ * What the toolbar and the Open dialog use of a design storage, whatever its document type: New
+ * creates a design from the app's blank document.
+ */
+export interface DesignControls extends Omit<DesignStorage<unknown>, "create"> {
+  readonly create: (name: string) => Promise<unknown>;
+}
+
+/**
  * Keeps the app's document as the open design: reopens the design open on the last visit, or the
  * app's defaults untitled; follows each change, saving it when autosave is on; and saves any
  * change waiting when the page is hidden. While there are unsaved changes, leaving the page brings
