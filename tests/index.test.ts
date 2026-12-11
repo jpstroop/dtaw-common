@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -12,6 +14,7 @@ import { StoreError } from "../src/index";
 import { Toolbar } from "../src/index";
 import { unreadable } from "../src/index";
 import { useDesignStorage } from "../src/index";
+import packageJson from "../package.json";
 
 describe("the public API", () => {
   it("exports what the apps use, and the error their readers throw", () => {
@@ -29,5 +32,22 @@ describe("the public API", () => {
     ];
     expect(functions.every((part) => typeof part === "function")).toBe(true);
     expect(typeof localStorageArea.getItem).toBe("function");
+  });
+});
+
+describe("the package's entry points", () => {
+  it("declares the React parts, the core helpers and the two stylesheets", () => {
+    expect(packageJson.exports).toEqual({
+      ".": { types: "./lib/types/index.d.ts", default: "./lib/dtaw-common.js" },
+      "./core": { types: "./lib/types/core/index.d.ts", default: "./lib/core.js" },
+      "./tokens.css": "./lib/tokens.css",
+      "./components.css": "./lib/components.css",
+    });
+  });
+
+  it("has a source for each stylesheet", () => {
+    for (const sheet of ["tokens.css", "components.css"]) {
+      expect(existsSync(resolve(import.meta.dirname, "../src/style", sheet))).toBe(true);
+    }
   });
 });

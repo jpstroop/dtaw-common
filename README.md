@@ -26,6 +26,14 @@ The package is installed from a release tag on GitHub. It needs React 19.
 npm install github:jpstroop/dtaw-common#v0.4.0
 ```
 
+Apps list `dtaw-common` as a peer dependency, so the page that hosts them supplies one version for all of them.
+
+## Entry points
+
+- `dtaw-common`: the React parts: saving, the toolbar and its dialogs.
+- `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONValue`, `isJSONObject`, `isJSONArray` and `asJSONValue`.
+- `dtaw-common/tokens.css` and `dtaw-common/components.css`: stylesheets for the shared design tokens and components.
+
 ## Use
 
 Describe the app's document: what the app calls it, how to write it as text and read it back, the backup format, and the document a new design starts from. `parse` throws a `DocumentError` whose message tells the user what's wrong; anything else it throws, such as a `SyntaxError` from `JSON.parse` that it doesn't turn into a `DocumentError`, is treated as a bug and not shown to the user.
