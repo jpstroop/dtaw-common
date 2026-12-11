@@ -105,20 +105,21 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     }
   };
 
-  const replacing = async ({ replace }: Naming): Promise<void> => {
-    if (replace !== undefined) await store.remove(replace);
+  const replaced = async ({ replace }: Naming): Promise<void> => {
+    if (replace !== undefined) await design.run(() => store.remove(replace));
   };
 
   const saveAs = async (name: string): Promise<boolean> => {
     const named = await naming("saveAs", name, undefined);
     if (named === undefined) return false;
     const saved = await design.run(async () => {
-      await replacing(named);
       const text = design.state().current;
       design.adopt(await store.save({ name: named.name, text }), text);
       return true;
     });
-    return saved === true;
+    if (saved !== true) return false;
+    await replaced(named);
+    return true;
   };
 
   const save = async (): Promise<boolean> => {
@@ -176,11 +177,12 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     create: fresh(async (name: string, document: D = app.blank ?? app.defaults) => {
       const named = await naming("new", name, undefined);
       if (named === undefined) return;
-      await design.run(async () => {
-        await replacing(named);
+      const created = await design.run(async () => {
         const text = codec.serialize(document);
         design.show(document, await store.save({ name: named.name, text }));
+        return true;
       });
+      if (created === true) await replaced(named);
     }),
     open: fresh(async (id: string) => {
       if (!(await guard())) return;
@@ -205,12 +207,13 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
       if (name === design.state().name) return;
       const named = await naming("rename", name, id);
       if (named === undefined) return;
-      await design.run(async () => {
+      const renamed = await design.run(async () => {
         await design.flush();
-        await replacing(named);
         await store.rename(id, named.name);
         design.renamed(named.name);
+        return true;
       });
+      if (renamed === true) await replaced(named);
     }),
     remove: fresh(async (id: string) => {
       const open = id === design.state().id;

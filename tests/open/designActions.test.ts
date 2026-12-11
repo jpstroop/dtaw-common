@@ -9,6 +9,7 @@ import { unsaved } from "../../src/open/openState";
 import type { Question } from "../../src/open/question";
 import { browserPreferences } from "../../src/preferences/preferences";
 import type { DesignStore } from "../../src/store/designStore";
+import { StoreError } from "../../src/store/storeError";
 import { answering } from "../support/answers";
 import type { Script } from "../support/answers";
 import { openTestDesign } from "../support/setUp";
@@ -23,12 +24,30 @@ interface Started extends TestDesign {
   readonly store: DesignStore;
 }
 
-async function started(script: Script = {}, app: DesignApp<Thing> = APP): Promise<Started> {
-  const test = openTestDesign(app);
+async function started(
+  script: Script = {},
+  app: DesignApp<Thing> = APP,
+  wrap?: (store: DesignStore) => DesignStore,
+): Promise<Started> {
+  const test = openTestDesign(app, wrap);
   const actions = designActions(test.design);
   const asked = answering(test.design, script);
   await actions.start();
   return { ...test, actions, asked, store: test.design.store };
+}
+
+type Write = "save" | "rename" | "remove";
+
+/** A store whose writes of the kinds in `failing` are refused, as when storage is full. */
+function refusing(failing: Set<Write>): (store: DesignStore) => DesignStore {
+  const refused = (write: Write): Promise<never> | undefined =>
+    failing.has(write) ? Promise.reject(new StoreError("Storage is full.")) : undefined;
+  return (store) => ({
+    ...store,
+    save: (entry) => refused("save") ?? store.save(entry),
+    rename: (id, name) => refused("rename") ?? store.rename(id, name),
+    remove: (id) => refused("remove") ?? store.remove(id),
+  });
 }
 
 async function names(store: DesignStore): Promise<ReadonlyArray<string>> {
@@ -279,6 +298,42 @@ describe("designActions", () => {
       await actions.saveAs("Copy");
       expect(design.state().problem).toMatch(/storage is full/);
       expect(design.state().id).toBeUndefined();
+    });
+  });
+
+  describe("replacing", () => {
+    it("keeps the design it would replace when the write fails", async () => {
+      const failing = new Set<Write>();
+      const { design, actions, store } = await started(
+        { taken: ["replace", "replace", "replace"] },
+        APP,
+        refusing(failing),
+      );
+      await store.save({ name: "Lid", text: sized(9) });
+      await actions.create("Box");
+      failing.add("save").add("rename");
+      await actions.rename("Lid");
+      await actions.saveAs("Lid");
+      await actions.create("Lid");
+      expect(design.state()).toMatchObject({ name: "Box", problem: "Storage is full." });
+      expect([...(await names(store))].sort()).toEqual(["Box", "Lid"]);
+    });
+
+    it("keeps both when the replaced design can't be removed after the write", async () => {
+      const failing = new Set<Write>(["remove"]);
+      const { design, actions, store } = await started(
+        { taken: ["replace"] },
+        APP,
+        refusing(failing),
+      );
+      await store.save({ name: "Lid", text: sized(9) });
+      await actions.saveAs("Lid");
+      expect(design.state()).toMatchObject({
+        id: "id-2",
+        name: "Lid",
+        problem: "Storage is full.",
+      });
+      expect(await names(store)).toEqual(["Lid", "Lid"]);
     });
   });
 
