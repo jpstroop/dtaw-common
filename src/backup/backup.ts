@@ -8,9 +8,10 @@ import { uniqueName } from "../names/uniqueName";
 import type { DesignStore } from "../store/designStore";
 import { savedTime } from "../store/savedTime";
 import type { StoredDesign } from "../store/designStore";
+import { StoreError } from "../store/storeError";
 
-/** A saved design that can't be read, so it can't be backed up. */
-export class BackupError extends Error {
+/** A saved design that can't be read, so the designs can't be backed up. */
+export class BackupError extends StoreError {
   override readonly name = "BackupError";
 }
 
@@ -45,7 +46,7 @@ export async function backupEntries<D>(
   return (await everySaved(store)).map(({ name, saved, text }) => {
     const document = attempt(() => codec.parse(text), DocumentError);
     if (document instanceof DocumentError) {
-      throw new BackupError(`“${name}” can’t be read: ${document.message}`);
+      throw new BackupError(`Could not back up: “${name}” can’t be read: ${document.message}`);
     }
     return { name, saved, document };
   });

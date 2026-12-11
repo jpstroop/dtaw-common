@@ -4,7 +4,6 @@ import type { FileTarget } from "../files/fileTarget";
 import type { DesignActions } from "../open/designActions";
 import { designFileName } from "../names/fileName";
 import type { OpenDesign } from "../open/openDesign";
-import { BackupError } from "./backup";
 import { backupEntries } from "./backup";
 import { backupFileName } from "./backup";
 import { restoreEntries } from "./backup";
@@ -50,19 +49,14 @@ export function backupActions<D>(
       });
     }),
     backUp: design.action(async (): Promise<void> => {
-      try {
-        await design.run(async () => {
-          const entries = await backupEntries(store, app.codec);
-          await target.save({
-            name: backupFileName(app.namespace),
-            contents: app.backup.serialize(entries),
-            type: "application/json",
-          });
+      await design.run(async () => {
+        const entries = await backupEntries(store, app.codec);
+        await target.save({
+          name: backupFileName(app.namespace),
+          contents: app.backup.serialize(entries),
+          type: "application/json",
         });
-      } catch (err) {
-        if (!(err instanceof BackupError)) throw err;
-        design.report(`Could not back up: ${err.message}`);
-      }
+      });
     }),
     restore: design.action(async (text: string, fileName: string): Promise<string | undefined> => {
       const entries = attempt(() => app.backup.parse(text), DocumentError);
