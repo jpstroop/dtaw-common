@@ -15,6 +15,7 @@ import { browserStore } from "../../src/store/browserStore";
 import { catchDownloads } from "../support/downloads";
 import { memoryStorage } from "../support/memoryStorage";
 import { APP } from "../support/testApp";
+import type { Thing } from "../support/testApp";
 import { sized } from "../support/testApp";
 import { useTestApp } from "../support/useTestApp";
 import type { TestApp } from "../support/useTestApp";
@@ -146,6 +147,30 @@ describe("useDesignStorage", () => {
     } finally {
       downloads.restore();
     }
+  });
+
+  it("shows designs through the latest setDocument only, and through none once unmounted", async () => {
+    const store = browserStore(memoryStorage(), APP);
+    const box = await store.save({ name: "Box", text: sized(3) });
+    const first = vi.fn<(document: Thing) => void>();
+    const second = vi.fn<(document: Thing) => void>();
+    const { result, rerender, unmount } = renderHook(
+      ({ setDocument }: { readonly setDocument: (document: Thing) => void }) =>
+        useDesignStorage({ app: APP, document: APP.defaults, setDocument, store }),
+      { initialProps: { setDocument: first } },
+    );
+    await waitFor(() => {
+      expect(result.current.ready).toBe(true);
+    });
+    expect(first.mock.calls).toEqual([[APP.defaults]]);
+    rerender({ setDocument: second });
+    await act(() => result.current.open(box.id));
+    expect(first).toHaveBeenCalledOnce();
+    expect(second.mock.calls).toEqual([[{ size: 3 }]]);
+    const storage = result.current;
+    unmount();
+    await expect(storage.create("Lid")).resolves.toBe(true);
+    expect(second).toHaveBeenCalledOnce();
   });
 
   it("starts once in strict mode", async () => {
