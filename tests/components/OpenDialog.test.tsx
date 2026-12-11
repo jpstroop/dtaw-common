@@ -73,6 +73,24 @@ describe("OpenDialog", () => {
     expect(time.textContent).toMatch(/^Saved Jan [12], 2026, \d{1,2}:\d{2}\s[AP]M$/);
   });
 
+  it("writes save times in American English, whatever the browser's locale", async () => {
+    const locales: Array<Intl.LocalesArgument> = [];
+    class RecordingFormat extends Intl.DateTimeFormat {
+      constructor(locale?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+        super(locale, options);
+        locales.push(locale);
+      }
+    }
+    vi.stubGlobal("Intl", Object.create(Intl, { DateTimeFormat: { value: RecordingFormat } }));
+    try {
+      vi.resetModules();
+      await import("../../src/components/OpenDialog");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(locales).toEqual(["en-US"]);
+  });
+
   it("leaves out a save time it can't read", async () => {
     const record = { id: "a", name: "Box", saved: "yesterday", version: 1, synced: false };
     render(<StoreOpenDialog store={{ ...store(), list: () => Promise.resolve([record]) }} />);
