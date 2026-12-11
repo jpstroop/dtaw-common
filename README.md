@@ -23,7 +23,7 @@ It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_des
 The package is installed from a release tag on GitHub. It needs React 19.
 
 ```bash
-npm install github:jpstroop/dtaw-storage#v0.2.0
+npm install github:jpstroop/dtaw-storage#v0.3.0
 ```
 
 ## Use
