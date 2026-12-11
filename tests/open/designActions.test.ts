@@ -30,9 +30,9 @@ async function started(
   wrap?: (store: DesignStore) => DesignStore,
 ): Promise<Started> {
   const test = openTestDesign({ app, wrap });
-  const actions = designActions(test.design);
+  const { actions, start } = designActions(test.design);
   const asked = answering(test.design, script);
-  await actions.start();
+  await start();
   return { ...test, actions, asked, store: test.design.store };
 }
 
@@ -111,11 +111,11 @@ describe("designActions", () => {
 
     it("runs once, giving later calls the first call's promise", async () => {
       const test = openTestDesign();
-      const actions = designActions(test.design);
-      const first = actions.start();
-      expect(actions.start()).toBe(first);
+      const { start } = designActions(test.design);
+      const first = start();
+      expect(start()).toBe(first);
       await first;
-      await actions.start();
+      await start();
       expect(test.shown).toEqual([APP.defaults]);
     });
 

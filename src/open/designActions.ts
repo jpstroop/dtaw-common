@@ -14,11 +14,6 @@ import type { UnsavedAnswer } from "./question";
  */
 export interface DesignActions<D> {
   /**
-   * Opens the design open on the last visit, or the defaults untitled. It runs once: later calls
-   * give the first call's promise.
-   */
-  readonly start: () => Promise<void>;
-  /**
    * Asks what to do with the open design's unsaved changes before they would be lost: Save, Don't
    * save or Cancel. Resolves to whether to go on, true at once when there are none.
    */
@@ -54,6 +49,16 @@ export interface DesignActions<D> {
   readonly openFile: (text: string, fileName: string) => Promise<void>;
 }
 
+/** The actions on the open design, and the start-up that opens the design to begin with. */
+export interface DesignActionSet<D> {
+  readonly actions: DesignActions<D>;
+  /**
+   * Opens the design open on the last visit, or the defaults untitled. It runs once: later calls
+   * give the first call's promise.
+   */
+  readonly start: () => Promise<void>;
+}
+
 interface ResolvedName {
   readonly name: string;
   readonly replace: string | undefined;
@@ -65,7 +70,7 @@ export function fileBase(fileName: string): string {
 }
 
 /** The actions on the open design and the store it is kept in. */
-export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
+export function designActions<D>(design: OpenDesign<D>): DesignActionSet<D> {
   const { app, store } = design;
   const { codec } = app;
 
@@ -179,8 +184,7 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
   };
   let starting: Promise<void> | undefined;
 
-  return {
-    start: () => (starting ??= start()),
+  const actions: DesignActions<D> = {
     guard: clearingProblem(guard),
     create: clearingProblem(async (name: string, document: D = app.blank ?? app.defaults) => {
       const named = await resolveName("new", name, undefined);
@@ -258,4 +262,5 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
       });
     }),
   };
+  return { actions, start: () => (starting ??= start()) };
 }

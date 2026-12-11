@@ -34,12 +34,12 @@ interface Started extends TestDesign {
 
 async function started(script: Script = {}, target?: FileTarget): Promise<Started> {
   const test = openTestDesign();
-  const actions = designActions(test.design);
+  const { actions, start } = designActions(test.design);
   answering(test.design, script);
   const recording = recordingTarget();
   const files = recording.files;
   const backups = backupActions(test.design, actions, target ?? recording.target);
-  await actions.start();
+  await start();
   return { ...test, actions, backups, files, store: test.design.store };
 }
 
@@ -151,7 +151,7 @@ describe("backupActions", () => {
         },
       },
     });
-    const backups = backupActions(test.design, designActions(test.design), {
+    const backups = backupActions(test.design, designActions(test.design).actions, {
       save: () => Promise.resolve(),
     });
     await expect(backups.restore("[]", "old.json")).rejects.toBe("odd");

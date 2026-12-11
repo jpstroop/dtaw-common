@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { designView } from "../../src/open/openState";
 import { initialState } from "../../src/open/openState";
 import { openReducer } from "../../src/open/openState";
 import { saveStatus } from "../../src/open/openState";
@@ -54,5 +55,19 @@ describe("openState", () => {
       answer: vi.fn<(name: string | undefined) => void>(),
     };
     expect(openReducer(START, { type: "asked", question }).question).toBe(question);
+  });
+
+  it("gives what an app shows of the open design", () => {
+    const changed = openReducer({ ...START, problem: "full" }, { type: "changed", text: "b" });
+    expect(designView(changed)).toEqual({
+      ready: false,
+      id: undefined,
+      name: UNTITLED,
+      unsaved: true,
+      status: "notSaved",
+      problem: "full",
+      autosave: false,
+      question: undefined,
+    });
   });
 });
