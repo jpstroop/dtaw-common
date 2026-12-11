@@ -46,7 +46,11 @@ export function NameDialog({
   const fieldId = useId();
   const trimmed = draft.trim();
   return (
-    <Modal className="dtaw-name-dialog" title={nameTitle(purpose, words)} onCancel={onCancel}>
+    <Modal
+      className="dtaw-name-dialog dtaw-dialog-narrow"
+      title={nameTitle(purpose, words)}
+      onCancel={onCancel}
+    >
       <form
         className="dtaw-name-form"
         onSubmit={(ev) => {
@@ -54,13 +58,13 @@ export function NameDialog({
           if (trimmed !== "") onSubmit(trimmed);
         }}
       >
-        <label className="dtaw-name-label" htmlFor={fieldId}>
+        <label className="dtaw-label dtaw-name-label" htmlFor={fieldId}>
           Name
         </label>
         <input
           id={fieldId}
           type="text"
-          className="dtaw-name-field"
+          className="dtaw-input dtaw-name-field"
           value={draft}
           autoFocus
           onFocus={(ev) => {

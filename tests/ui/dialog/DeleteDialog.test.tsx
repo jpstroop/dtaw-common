@@ -14,6 +14,7 @@ describe("DeleteDialog", () => {
     const onCancel = vi.fn<() => void>();
     render(<DeleteDialog words={WORDS} name="Box" onDelete={onDelete} onCancel={onCancel} />);
     const dialog = screen.getByRole("dialog", { name: "Delete design" });
+    expect(dialog.className).toBe("dtaw-dialog dtaw-delete-dialog dtaw-dialog-narrow");
     expect(dialog.textContent).toContain("Delete “Box”? This can’t be undone.");
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledOnce();

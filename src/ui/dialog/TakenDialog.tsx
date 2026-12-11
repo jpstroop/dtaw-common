@@ -27,7 +27,7 @@ export function TakenDialog({
   const { purpose, name, kept, answer } = question;
   return (
     <Modal
-      className="dtaw-name-dialog"
+      className="dtaw-name-dialog dtaw-dialog-narrow"
       title={nameTitle(purpose, words)}
       onCancel={() => {
         answer("cancel");

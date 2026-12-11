@@ -21,6 +21,9 @@ describe("TakenDialog", () => {
       answer,
     };
     render(<TakenDialog words={WORDS} question={question} />);
+    expect(screen.getByRole("dialog").className).toBe(
+      "dtaw-dialog dtaw-name-dialog dtaw-dialog-narrow",
+    );
     expect(screen.getByRole("dialog", { name: "New design" }).textContent).toContain(
       "There’s already a design named “Box”. Replace it, or keep both and name this one “Box (2)”?",
     );

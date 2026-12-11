@@ -33,7 +33,13 @@ describe("NameDialog", () => {
         onCancel={vi.fn<() => void>()}
       />,
     );
-    expect(screen.getByRole("dialog", { name: "Rename design" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Rename design" }).className).toBe(
+      "dtaw-dialog dtaw-name-dialog dtaw-dialog-narrow",
+    );
+    expect([field().className, screen.getByText("Name").className]).toEqual([
+      "dtaw-input dtaw-name-field",
+      "dtaw-label dtaw-name-label",
+    ]);
     expect(document.activeElement).toBe(field());
     expect([field().selectionStart, field().selectionEnd]).toEqual([0, 3]);
     fireEvent.change(field(), { target: { value: "  Chest " } });
