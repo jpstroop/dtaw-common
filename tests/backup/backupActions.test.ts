@@ -138,15 +138,14 @@ describe("backupActions", () => {
     expect(design.state().problem).toMatch(/blocks storage/);
   });
 
-  it("lets an error that isn't an Error through", async () => {
-    const odd: unknown = "odd";
+  it("lets a bug in the app's reader through", async () => {
     const test = openTestDesign({
       app: {
         ...APP,
         backup: {
           ...APP.backup,
           parse: () => {
-            throw odd;
+            throw new TypeError("a bug");
           },
         },
       },
@@ -154,6 +153,6 @@ describe("backupActions", () => {
     const backups = backupActions(test.design, designActions(test.design).actions, {
       save: () => Promise.resolve(),
     });
-    await expect(backups.restore("[]", "old.json")).rejects.toBe("odd");
+    await expect(backups.restore("[]", "old.json")).rejects.toThrow(TypeError);
   });
 });

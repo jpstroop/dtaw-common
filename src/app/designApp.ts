@@ -1,8 +1,9 @@
 import type { Words } from "./words";
 
 /**
- * How an app writes its document as text and reads it back. `parse` throws an `Error` whose
- * message tells the user what is wrong with the text.
+ * How an app writes its document as text and reads it back. `parse` throws a
+ * `DocumentError` whose message tells the user what is wrong with the text; anything else
+ * it throws is treated as a bug.
  */
 export interface DocumentCodec<D> {
   readonly serialize: (document: D) => string;
@@ -17,8 +18,9 @@ export interface BackupEntry<D> {
 }
 
 /**
- * How an app writes a backup of several designs as text and reads it back. `parse` throws an
- * `Error` whose message tells the user what is wrong with the text.
+ * How an app writes a backup of several designs as text and reads it back. `parse` throws a
+ * `DocumentError` whose message tells the user what is wrong with the text; anything else
+ * it throws is treated as a bug.
  */
 export interface BackupFormat<D> {
   readonly serialize: (entries: ReadonlyArray<BackupEntry<D>>) => string;

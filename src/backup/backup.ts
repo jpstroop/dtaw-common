@@ -1,7 +1,9 @@
 import type { BackupEntry } from "../app/designApp";
 import type { DocumentCodec } from "../app/designApp";
+import { DocumentError } from "../app/documentError";
 import { COPY_LOCALE } from "../app/words";
 import type { Words } from "../app/words";
+import { attempt } from "../attempt";
 import { uniqueName } from "../names/uniqueName";
 import type { DesignStore } from "../store/designStore";
 import { savedTime } from "../store/savedTime";
@@ -41,12 +43,11 @@ export async function backupEntries<D>(
   codec: DocumentCodec<D>,
 ): Promise<ReadonlyArray<BackupEntry<D>>> {
   return (await everySaved(store)).map(({ name, saved, text }) => {
-    try {
-      return { name, saved, document: codec.parse(text) };
-    } catch (err) {
-      if (!(err instanceof Error)) throw err;
-      throw new BackupError(`“${name}” can’t be read: ${err.message}`);
+    const document = attempt(() => codec.parse(text), DocumentError);
+    if (document instanceof DocumentError) {
+      throw new BackupError(`“${name}” can’t be read: ${document.message}`);
     }
+    return { name, saved, document };
   });
 }
 

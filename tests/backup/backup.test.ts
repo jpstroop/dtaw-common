@@ -37,17 +37,16 @@ describe("backupEntries", () => {
     );
   });
 
-  it("lets an error that isn't an Error through", async () => {
+  it("lets a bug in the app's reader through", async () => {
     const saved = testStore();
     await saved.save({ name: "Box", text: "{}" });
-    const odd: unknown = "odd";
     const codec = {
       ...APP.codec,
       parse: (): never => {
-        throw odd;
+        throw new TypeError("a bug");
       },
     };
-    await expect(backupEntries(saved, codec)).rejects.toBe("odd");
+    await expect(backupEntries(saved, codec)).rejects.toThrow(TypeError);
   });
 });
 

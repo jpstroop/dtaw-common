@@ -146,22 +146,21 @@ describe("designActions", () => {
       expect(test.shown).toEqual([APP.defaults]);
     });
 
-    it("lets an error that isn't an Error through", async () => {
-      const odd: unknown = "odd";
+    it("lets a bug in the app's reader through", async () => {
       const test = openTestDesign({
         app: {
           ...APP,
           codec: {
             ...APP.codec,
             parse: () => {
-              throw odd;
+              throw new TypeError("a bug");
             },
           },
         },
       });
       const record = await test.design.store.save({ name: "Box", text: sized(2) });
       browserPreferences(test.storage, APP).setOpenId(record.id);
-      await expect(designActions(test.design).start()).rejects.toBe("odd");
+      await expect(designActions(test.design).start()).rejects.toThrow(TypeError);
     });
   });
 

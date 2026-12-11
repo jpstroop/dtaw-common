@@ -1,3 +1,5 @@
+import { DocumentError } from "../app/documentError";
+import { attempt } from "../attempt";
 import type { FileTarget } from "../files/fileTarget";
 import type { DesignActions } from "../open/designActions";
 import { designFileName } from "../names/fileName";
@@ -63,12 +65,9 @@ export function backupActions<D>(
       }
     }),
     restore: design.action(async (text: string, fileName: string): Promise<string | undefined> => {
-      let entries;
-      try {
-        entries = app.backup.parse(text);
-      } catch (err) {
-        if (!(err instanceof Error)) throw err;
-        design.report(`Could not restore ${fileName}: ${err.message}`);
+      const entries = attempt(() => app.backup.parse(text), DocumentError);
+      if (entries instanceof DocumentError) {
+        design.report(`Could not restore ${fileName}: ${entries.message}`);
         return undefined;
       }
       const restored = await design.run(async () => {

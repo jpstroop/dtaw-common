@@ -1,3 +1,5 @@
+import { DocumentError } from "../app/documentError";
+import { attempt } from "../attempt";
 import { uniqueName } from "../names/uniqueName";
 import type { DesignRecord } from "../store/designStore";
 import type { OpenDesign } from "./openDesign";
@@ -70,13 +72,10 @@ export function fileBase(fileName: string): string {
 }
 
 function parseOrReport<D>(design: OpenDesign<D>, text: string, label: string): D | undefined {
-  try {
-    return design.app.codec.parse(text);
-  } catch (err) {
-    if (!(err instanceof Error)) throw err;
-    design.report(`Could not open ${label}: ${err.message}`);
-    return undefined;
-  }
+  const parsed = attempt(() => design.app.codec.parse(text), DocumentError);
+  if (!(parsed instanceof DocumentError)) return parsed;
+  design.report(`Could not open ${label}: ${parsed.message}`);
+  return undefined;
 }
 
 async function openStored<D>(design: OpenDesign<D>, id: string): Promise<boolean> {

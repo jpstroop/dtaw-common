@@ -1,5 +1,6 @@
 import type { BackupEntry } from "../../src/app/designApp";
 import type { DesignApp } from "../../src/app/designApp";
+import { DocumentError } from "../../src/app/documentError";
 import type { Words } from "../../src/app/words";
 
 /** The words the tests use. */
@@ -17,8 +18,17 @@ function isThing(value: unknown): value is Thing {
 }
 
 function thing(value: unknown): Thing {
-  if (!isThing(value)) throw new Error("That isn’t a thing.");
+  if (!isThing(value)) throw new DocumentError("That isn’t a thing.");
   return value;
+}
+
+function json(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new DocumentError(err.message);
+    throw err;
+  }
 }
 
 function isEntry(value: unknown): value is { name: string; saved: string; document: unknown } {
@@ -39,15 +49,15 @@ export const APP: DesignApp<Thing> = {
   words: WORDS,
   codec: {
     serialize: (document) => JSON.stringify(document),
-    parse: (text) => thing(JSON.parse(text)),
+    parse: (text) => thing(json(text)),
   },
   backup: {
     serialize: (entries) => JSON.stringify(entries),
     parse: (text): ReadonlyArray<BackupEntry<Thing>> => {
-      const value: unknown = JSON.parse(text);
-      if (!Array.isArray(value)) throw new Error("That isn’t a backup.");
+      const value: unknown = json(text);
+      if (!Array.isArray(value)) throw new DocumentError("That isn’t a backup.");
       return value.map((entry: unknown) => {
-        if (!isEntry(entry)) throw new Error("That isn’t a backup.");
+        if (!isEntry(entry)) throw new DocumentError("That isn’t a backup.");
         return { name: entry.name, saved: entry.saved, document: thing(entry.document) };
       });
     },
