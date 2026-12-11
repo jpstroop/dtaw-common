@@ -5,6 +5,7 @@ import { guarded } from "./browserStorage";
 import type { DesignEntry } from "./designStore";
 import type { DesignRecord } from "./designStore";
 import type { DesignStore } from "./designStore";
+import { savedTime } from "./savedTime";
 import { StoreError } from "./storeError";
 
 /** What a browser store needs besides its storage. */
@@ -39,6 +40,7 @@ function isRecord(value: unknown): value is DesignRecord {
     typeof value.name === "string" &&
     "saved" in value &&
     typeof value.saved === "string" &&
+    savedTime(value.saved) !== undefined &&
     "version" in value &&
     typeof value.version === "number" &&
     "synced" in value &&
@@ -54,6 +56,28 @@ function settled<T>(run: () => T): Promise<T> {
   return new Promise((resolve) => {
     resolve(run());
   });
+}
+
+function writeDocument(
+  storage: BrowserStorage,
+  words: Words,
+  key: string,
+  text: string,
+  listing: () => void,
+): void {
+  const previous = guarded(words, () => storage.getItem(key));
+  guarded(words, () => {
+    storage.setItem(key, text);
+  });
+  try {
+    listing();
+  } catch (err) {
+    guarded(words, () => {
+      if (previous === null) storage.removeItem(key);
+      else storage.setItem(key, previous);
+    });
+    throw err;
+  }
 }
 
 /**
@@ -98,15 +122,18 @@ export function browserStore(
         if (text === null) throw new StoreError(gone);
         return { ...record, text };
       }),
-    save: ({ id = newId(), name, text, saved = now() }: DesignEntry) =>
+    save: ({ id = newId(), name, text, saved: when = now() }: DesignEntry) =>
       settled(() => {
+        const saved = savedTime(when);
+        if (saved === undefined) {
+          throw new StoreError(`That ${words.singular} can’t be saved with the time “${when}”.`);
+        }
         const index = readIndex();
         const version = (index.find((entry) => entry.id === id)?.version ?? 0) + 1;
-        call(() => {
-          storage.setItem(documentKey(namespace, id), text);
-        });
         const record: DesignRecord = { id, name, saved, version, synced: false };
-        writeIndex([record, ...index.filter((entry) => entry.id !== id)]);
+        writeDocument(storage, words, documentKey(namespace, id), text, () => {
+          writeIndex([record, ...index.filter((entry) => entry.id !== id)]);
+        });
         return record;
       }),
     rename: (id, name) =>
@@ -117,11 +144,10 @@ export function browserStore(
       }),
     remove: (id) =>
       settled(() => {
-        const index = readIndex();
+        writeIndex(readIndex().filter((entry) => entry.id !== id));
         call(() => {
           storage.removeItem(documentKey(namespace, id));
         });
-        writeIndex(index.filter((entry) => entry.id !== id));
       }),
   };
 }

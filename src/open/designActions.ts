@@ -22,9 +22,11 @@ export interface DesignActions<D> {
   readonly guard: () => Promise<boolean>;
   /**
    * Saves a document, or the app's blank document when left out, as a new design with this name,
-   * and opens it. Any unsaved changes to the open design are lost: call `guard` first.
+   * and opens it. Any unsaved changes to the open design are lost: call `guard` first. Resolves to
+   * whether it created the design: false when the user cancels at a name that is taken, or when
+   * the design can't be saved.
    */
-  readonly create: (name: string, document?: D) => Promise<void>;
+  readonly create: (name: string, document?: D) => Promise<boolean>;
   /** Opens the saved design with this id. */
   readonly open: (id: string) => Promise<void>;
   /** Saves the open design's changes; an untitled design asks for a name, as Save as does. */
@@ -105,20 +107,21 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     }
   };
 
-  const replacing = async ({ replace }: Naming): Promise<void> => {
-    if (replace !== undefined) await store.remove(replace);
+  const replaced = async ({ replace }: Naming): Promise<void> => {
+    if (replace !== undefined) await design.run(() => store.remove(replace));
   };
 
   const saveAs = async (name: string): Promise<boolean> => {
     const named = await naming("saveAs", name, undefined);
     if (named === undefined) return false;
     const saved = await design.run(async () => {
-      await replacing(named);
       const text = design.state().current;
       design.adopt(await store.save({ name: named.name, text }), text);
       return true;
     });
-    return saved === true;
+    if (saved !== true) return false;
+    await replaced(named);
+    return true;
   };
 
   const save = async (): Promise<boolean> => {
@@ -175,12 +178,15 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
     guard: fresh(guard),
     create: fresh(async (name: string, document: D = app.blank ?? app.defaults) => {
       const named = await naming("new", name, undefined);
-      if (named === undefined) return;
-      await design.run(async () => {
-        await replacing(named);
+      if (named === undefined) return false;
+      const created = await design.run(async () => {
         const text = codec.serialize(document);
         design.show(document, await store.save({ name: named.name, text }));
+        return true;
       });
+      if (created !== true) return false;
+      await replaced(named);
+      return true;
     }),
     open: fresh(async (id: string) => {
       if (!(await guard())) return;
@@ -205,12 +211,13 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
       if (name === design.state().name) return;
       const named = await naming("rename", name, id);
       if (named === undefined) return;
-      await design.run(async () => {
+      const renamed = await design.run(async () => {
         await design.flush();
-        await replacing(named);
         await store.rename(id, named.name);
         design.renamed(named.name);
+        return true;
       });
+      if (renamed === true) await replaced(named);
     }),
     remove: fresh(async (id: string) => {
       const open = id === design.state().id;

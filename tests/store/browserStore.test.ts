@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import type { BrowserStorage } from "../../src/store/browserStorage";
 import { browserStore } from "../../src/store/browserStore";
 import { documentKey } from "../../src/store/browserStore";
 import { indexKey } from "../../src/store/browserStore";
@@ -18,6 +19,16 @@ function setUp(): { readonly storage: MemoryStorage; readonly store: DesignStore
   return {
     storage,
     store: browserStore(storage, { namespace: NAMESPACE, words: WORDS, ...fixedClock() }),
+  };
+}
+
+function indexRefused(storage: MemoryStorage): BrowserStorage {
+  return {
+    ...storage,
+    setItem: (key, value): void => {
+      if (key === indexKey(NAMESPACE)) throw new DOMException("full", "QuotaExceededError");
+      storage.setItem(key, value);
+    },
   };
 }
 
@@ -57,6 +68,14 @@ describe("browserStore", () => {
     const now = await store.save({ name: "Now", text: "n" });
     expect(old.saved).toBe("2020-01-01T00:00:00.000Z");
     expect(await store.list()).toEqual([now, old]);
+  });
+
+  it("refuses a time it can't read, saving nothing", async () => {
+    const { storage, store } = setUp();
+    await expect(store.save({ name: "Old", text: "o", saved: "yesterday" })).rejects.toThrow(
+      /^That design can’t be saved with the time “yesterday”\.$/,
+    );
+    expect(storage.items.size).toBe(0);
   });
 
   it("renames a design, leaving when it was saved and its version", async () => {
@@ -100,6 +119,11 @@ describe("browserStore", () => {
     const record = { id: "a", name: "A", saved: "2026-01-01T00:00:00.000Z", version: 1 };
     storage.items.set(indexKey(NAMESPACE), JSON.stringify([record]));
     await expect(store.list()).rejects.toThrow(StoreError);
+    storage.items.set(
+      indexKey(NAMESPACE),
+      JSON.stringify([{ ...record, saved: "yesterday", synced: false }]),
+    );
+    await expect(store.list()).rejects.toThrow(StoreError);
     storage.items.set(indexKey(NAMESPACE), JSON.stringify([{ ...record, synced: false }]));
     await expect(store.list()).resolves.toHaveLength(1);
   });
@@ -111,6 +135,31 @@ describe("browserStore", () => {
     storage.refuse("SecurityError");
     await expect(store.list()).rejects.toThrow(/blocks storage/);
     await expect(store.remove("id-1")).rejects.toThrow(/blocks storage/);
+  });
+
+  it("leaves no document behind when a new design can't be listed", async () => {
+    const storage = memoryStorage();
+    const store = browserStore(indexRefused(storage), { namespace: NAMESPACE, words: WORDS });
+    await expect(store.save({ name: "One", text: "1" })).rejects.toThrow(/storage is full/);
+    expect(storage.items.size).toBe(0);
+  });
+
+  it("keeps a design's last saved document when its change can't be listed", async () => {
+    const { storage, store } = setUp();
+    const one = await store.save({ name: "One", text: "1" });
+    const refused = browserStore(indexRefused(storage), { namespace: NAMESPACE, words: WORDS });
+    await expect(refused.save({ id: one.id, name: "One", text: "1b" })).rejects.toThrow(
+      /storage is full/,
+    );
+    await expect(store.load(one.id)).resolves.toEqual({ ...one, text: "1" });
+  });
+
+  it("keeps a design's document when it can't be taken off the list", async () => {
+    const { storage, store } = setUp();
+    const one = await store.save({ name: "One", text: "1" });
+    const refused = browserStore(indexRefused(storage), { namespace: NAMESPACE, words: WORDS });
+    await expect(refused.remove(one.id)).rejects.toThrow(/storage is full/);
+    await expect(store.load(one.id)).resolves.toMatchObject({ text: "1" });
   });
 
   it("gives random ids and the clock's time by default", async () => {

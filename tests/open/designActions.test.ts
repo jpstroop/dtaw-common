@@ -9,6 +9,7 @@ import { unsaved } from "../../src/open/openState";
 import type { Question } from "../../src/open/question";
 import { browserPreferences } from "../../src/preferences/preferences";
 import type { DesignStore } from "../../src/store/designStore";
+import { StoreError } from "../../src/store/storeError";
 import { answering } from "../support/answers";
 import type { Script } from "../support/answers";
 import { openTestDesign } from "../support/setUp";
@@ -23,12 +24,38 @@ interface Started extends TestDesign {
   readonly store: DesignStore;
 }
 
-async function started(script: Script = {}, app: DesignApp<Thing> = APP): Promise<Started> {
-  const test = openTestDesign(app);
+async function started(
+  script: Script = {},
+  app: DesignApp<Thing> = APP,
+  wrap?: (store: DesignStore) => DesignStore,
+): Promise<Started> {
+  const test = openTestDesign(app, wrap);
   const actions = designActions(test.design);
   const asked = answering(test.design, script);
   await actions.start();
   return { ...test, actions, asked, store: test.design.store };
+}
+
+type Write = "save" | "rename" | "remove";
+
+/** A store whose writes of the kinds in `failing` are refused, as when storage is full. */
+function refusing(failing: Set<Write>): (store: DesignStore) => DesignStore {
+  const refused = (write: Write): Promise<never> | undefined =>
+    failing.has(write) ? Promise.reject(new StoreError("Storage is full.")) : undefined;
+  return (store) => ({
+    ...store,
+    save: (entry) => refused("save") ?? store.save(entry),
+    rename: (id, name) => refused("rename") ?? store.rename(id, name),
+    remove: (id) => refused("remove") ?? store.remove(id),
+  });
+}
+
+/** A store whose saves land only after other work waiting to run. */
+function slowSaves(store: DesignStore): DesignStore {
+  return {
+    ...store,
+    save: (entry) => new Promise((resolve) => setTimeout(resolve, 0)).then(() => store.save(entry)),
+  };
 }
 
 async function names(store: DesignStore): Promise<ReadonlyArray<string>> {
@@ -146,7 +173,7 @@ describe("designActions", () => {
     it("saves the defaults under the name and opens them", async () => {
       const { design, actions, store, shown } = await started();
       design.change({ size: 1 });
-      await actions.create("Box");
+      await expect(actions.create("Box")).resolves.toBe(true);
       expect(await names(store)).toEqual(["Box"]);
       expect(design.state()).toMatchObject({ id: "id-1", name: "Box", saved: sized(1) });
       expect(shown).toEqual([APP.defaults, APP.defaults]);
@@ -179,15 +206,23 @@ describe("designActions", () => {
       await actions.create("Box");
       expect(await names(store)).toEqual(["Box", "Box (2)"]);
       expect((await store.list()).map(({ id }) => id)).toEqual(["id-3", "id-2"]);
-      await actions.create("Box");
+      await expect(actions.create("Box")).resolves.toBe(false);
       expect(await store.list()).toHaveLength(2);
     });
 
     it("stops when the names can't be listed", async () => {
       const { storage, actions, design } = await started();
       storage.refuse("SecurityError");
-      await actions.create("Box");
+      await expect(actions.create("Box")).resolves.toBe(false);
       expect(design.state().problem).toMatch(/blocks storage/);
+    });
+
+    it("resolves to false when the design can't be saved", async () => {
+      const { storage, actions, design } = await started();
+      storage.refuse("QuotaExceededError", "writes");
+      await expect(actions.create("Box")).resolves.toBe(false);
+      expect(design.state().id).toBeUndefined();
+      expect(design.state().problem).toMatch(/storage is full/);
     });
   });
 
@@ -282,6 +317,42 @@ describe("designActions", () => {
     });
   });
 
+  describe("replacing", () => {
+    it("keeps the design it would replace when the write fails", async () => {
+      const failing = new Set<Write>();
+      const { design, actions, store } = await started(
+        { taken: ["replace", "replace", "replace"] },
+        APP,
+        refusing(failing),
+      );
+      await store.save({ name: "Lid", text: sized(9) });
+      await actions.create("Box");
+      failing.add("save").add("rename");
+      await actions.rename("Lid");
+      await actions.saveAs("Lid");
+      await actions.create("Lid");
+      expect(design.state()).toMatchObject({ name: "Box", problem: "Storage is full." });
+      expect([...(await names(store))].sort()).toEqual(["Box", "Lid"]);
+    });
+
+    it("keeps both when the replaced design can't be removed after the write", async () => {
+      const failing = new Set<Write>(["remove"]);
+      const { design, actions, store } = await started(
+        { taken: ["replace"] },
+        APP,
+        refusing(failing),
+      );
+      await store.save({ name: "Lid", text: sized(9) });
+      await actions.saveAs("Lid");
+      expect(design.state()).toMatchObject({
+        id: "id-2",
+        name: "Lid",
+        problem: "Storage is full.",
+      });
+      expect(await names(store)).toEqual(["Lid", "Lid"]);
+    });
+  });
+
   describe("rename", () => {
     it("renames the open design", async () => {
       const { design, actions, store } = await started();
@@ -291,6 +362,17 @@ describe("designActions", () => {
       expect(await names(store)).toEqual(["Chest"]);
       await actions.rename("Chest");
       expect(await names(store)).toEqual(["Chest"]);
+    });
+
+    it("waits for a save under way, so the save doesn't undo the new name", async () => {
+      const { design, actions, store } = await started({}, APP, slowSaves);
+      await actions.create("Box");
+      design.change({ size: 2 });
+      const saving = actions.save();
+      await actions.rename("Lid");
+      await saving;
+      expect(await names(store)).toEqual(["Lid"]);
+      expect(design.state()).toMatchObject({ name: "Lid", saved: sized(2) });
     });
 
     it("saves an untitled design under the name", async () => {

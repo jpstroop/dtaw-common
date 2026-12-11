@@ -3,6 +3,7 @@ import type { DocumentCodec } from "../app/designApp";
 import type { Words } from "../app/words";
 import { uniqueName } from "../names/uniqueName";
 import type { DesignStore } from "../store/designStore";
+import { savedTime } from "../store/savedTime";
 import type { StoredDesign } from "../store/designStore";
 
 /** A saved design that can't be read, so it can't be backed up. */
@@ -53,7 +54,8 @@ export async function backupEntries<D>(
 }
 
 /**
- * Saves each design of a backup, keeping when it was saved, and skips one with the same name and
+ * Saves each design of a backup, keeping when it was saved, or saving it now when that time can't
+ * be read, and skips one with the same name and
  * document as a design already saved. A design whose name is taken by a different one gets a
  * number after its name.
  */
@@ -74,7 +76,7 @@ export async function restoreEntries<D>(
       continue;
     }
     const unique = uniqueName(name, taken);
-    await store.save({ name: unique, text, saved: when });
+    await store.save({ name: unique, text, saved: savedTime(when) });
     saved.add(sameKey(unique, text));
     taken.push(unique);
     added.push(unique);

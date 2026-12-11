@@ -73,6 +73,18 @@ describe("restoreEntries", () => {
     const top = (await saved.list()).find(({ name }) => name === "Top");
     expect(top?.saved).toBe("2020-01-02T00:00:00.000Z");
   });
+
+  it("keeps a readable time as an ISO time and saves an unreadable one as now", async () => {
+    const saved = store();
+    await restoreEntries(saved, APP.codec, [
+      { name: "Box", saved: "yesterday", document: { size: 2 } },
+      { name: "Lid", saved: "2020-01-02", document: { size: 3 } },
+    ]);
+    expect((await saved.list()).map(({ name, saved: when }) => [name, when])).toEqual([
+      ["Box", "2026-12-01T10:01:00.000Z"],
+      ["Lid", "2020-01-02T00:00:00.000Z"],
+    ]);
+  });
 });
 
 describe("restoreMessage", () => {
