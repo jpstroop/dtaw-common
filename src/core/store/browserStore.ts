@@ -1,7 +1,6 @@
 import { attempt } from "../attempt";
 import { promised } from "../attempt";
 import type { BrowserStorage } from "./browserStorage";
-import { guardedStorage } from "./browserStorage";
 import type { StorageScope } from "./browserStorage";
 import type { DesignEntry } from "./designStore";
 import type { DesignRecord } from "./designStore";
@@ -15,6 +14,12 @@ export interface BrowserStoreOptions extends StorageScope {
   readonly newId?: (() => string) | undefined;
   /** The time now, as an ISO 8601 time; the clock's when left out. */
   readonly now?: (() => string) | undefined;
+}
+
+/** What a store over a key-value storage needs: the browser store's options, and how to make ids. */
+export interface KeyValueStoreOptions extends BrowserStoreOptions {
+  /** A new design's id. */
+  readonly newId: () => string;
 }
 
 /** The key of the list of saved designs in a namespace. */
@@ -76,22 +81,16 @@ function writeDocument(
 }
 
 /**
- * A design store in the browser's storage: each design's document under its own key, and one
+ * A design store over a key-value storage: each design's document under its own key, and one
  * list of every design's record, kept and read the most recently saved first, written only when
  * a record changes.
  */
-export function browserStore(
-  browserStorage: BrowserStorage,
-  {
-    namespace,
-    words,
-    newId = (): string => crypto.randomUUID(),
-    now = (): string => new Date().toISOString(),
-  }: BrowserStoreOptions,
+export function keyValueStore(
+  storage: BrowserStorage,
+  { namespace, words, newId, now = (): string => new Date().toISOString() }: KeyValueStoreOptions,
 ): DesignStore {
   const unreadable = `The list of saved ${words.plural} in this browser can’t be read.`;
   const gone = `That ${words.singular} is no longer saved in this browser.`;
-  const storage = guardedStorage(browserStorage, words);
   const readIndex = (): ReadonlyArray<DesignRecord> => {
     const text = storage.getItem(indexKey(namespace));
     if (text === null) return [];

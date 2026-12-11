@@ -15,9 +15,9 @@ import { designView } from "../../core/design/openState";
 import type { DesignView } from "../../core/design/openState";
 import { unsaved } from "../../core/design/openState";
 import type { Preferences } from "../../core/preference/preferences";
-import { browserPreferences } from "../../core/preference/preferences";
 import { localStorageArea } from "./localStorageArea";
-import { browserStore } from "../../core/store/browserStore";
+import { browserPreferences } from "./browserStorage";
+import { browserStore } from "./browserStorage";
 import type { DesignStore } from "../../core/store/designStore";
 import { useLeaveWarning } from "./useLeaveWarning";
 

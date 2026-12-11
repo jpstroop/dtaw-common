@@ -6,7 +6,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { SAVE_PAUSE_MS } from "../../../src/core/design/saving";
 import type { UnsavedAnswer } from "../../../src/core/design/question";
-import { browserPreferences } from "../../../src/core/preference/preferences";
+import { browserPreferences } from "../../../src/ui/storage/browserStorage";
 import { openKey } from "../../../src/core/preference/preferences";
 import { memoryStorage } from "../../support/memoryStorage";
 import { openTestDesign } from "../../support/testDesign";

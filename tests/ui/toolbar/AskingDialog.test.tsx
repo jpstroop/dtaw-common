@@ -8,7 +8,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { JSX } from "react";
-import { browserStore } from "../../../src/core/store/browserStore";
+import { browserStore } from "../../../src/ui/storage/browserStorage";
 import type { Asking } from "../../../src/ui/toolbar/AskingDialog";
 import { AskingDialog } from "../../../src/ui/toolbar/AskingDialog";
 import { pageStorage } from "../../support/pageStorage";

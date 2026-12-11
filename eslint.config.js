@@ -111,7 +111,7 @@ export default defineConfig(
   },
   {
     name: "pure core, free of React, the DOM and the UI",
-    files: ["src/core/**/*.ts"],
+    files: ["src/core/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",

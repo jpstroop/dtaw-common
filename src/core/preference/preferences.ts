@@ -1,5 +1,4 @@
 import type { BrowserStorage } from "../store/browserStorage";
-import { guardedStorage } from "../store/browserStorage";
 import type { StorageScope } from "../store/browserStorage";
 
 const ON = "on";
@@ -28,12 +27,11 @@ export function openKey(namespace: string): string {
   return `${namespace}:open`;
 }
 
-/** Preferences kept in the browser's storage, under the namespace's keys. */
-export function browserPreferences(
-  browserStorage: BrowserStorage,
-  { namespace, words }: StorageScope,
+/** Preferences kept in a storage, under the namespace's keys. */
+export function keyValuePreferences(
+  storage: BrowserStorage,
+  { namespace }: StorageScope,
 ): Preferences {
-  const storage = guardedStorage(browserStorage, words);
   const write = (key: string, value: string | undefined): void => {
     if (value === undefined) storage.removeItem(key);
     else storage.setItem(key, value);

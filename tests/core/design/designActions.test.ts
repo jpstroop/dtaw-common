@@ -6,7 +6,7 @@ import { designActions } from "../../../src/core/design/designActions";
 import type { DesignActions } from "../../../src/core/design/designActions";
 import { unsaved } from "../../../src/core/design/openState";
 import type { Question } from "../../../src/core/design/question";
-import { browserPreferences } from "../../../src/core/preference/preferences";
+import { browserPreferences } from "../../../src/ui/storage/browserStorage";
 import type { DesignStore } from "../../../src/core/store/designStore";
 import { StoreError } from "../../../src/core/store/storeError";
 import { answering } from "../../support/answers";

@@ -27,12 +27,12 @@ export type { DesignEntry } from "./core/store/designStore";
 export type { DesignRecord } from "./core/store/designStore";
 export type { DesignStore } from "./core/store/designStore";
 export type { StoredDesign } from "./core/store/designStore";
-export { browserStore } from "./core/store/browserStore";
+export { browserStore } from "./ui/storage/browserStorage";
 export type { BrowserStoreOptions } from "./core/store/browserStore";
 export { localStorageArea } from "./ui/storage/localStorageArea";
 export type { BrowserStorage } from "./core/store/browserStorage";
 export type { StorageScope } from "./core/store/browserStorage";
-export { browserPreferences } from "./core/preference/preferences";
+export { browserPreferences } from "./ui/storage/browserStorage";
 export type { Preferences } from "./core/preference/preferences";
 
 export type { ExportFile } from "./core/backup/fileTarget";

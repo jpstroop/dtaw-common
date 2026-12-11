@@ -1,7 +1,7 @@
 /** A file an app exports, such as a backup or a layout drawing. */
 export interface ExportFile {
   readonly name: string;
-  readonly contents: string | Blob;
+  readonly contents: string;
   /** The file's media type, such as "application/json" or "image/svg+xml". */
   readonly type: string;
 }
