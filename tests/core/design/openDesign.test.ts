@@ -116,6 +116,25 @@ describe("openDesign", () => {
     expect(design.state().name).toBe("Untitled");
   });
 
+  it("remembers the design a save made", async () => {
+    const { storage, design } = autosaving();
+    design.change({ size: 2 });
+    await design.write();
+    expect(design.state().id).toBe("id-1");
+    expect(browserPreferences(storage, APP).openId()).toBe("id-1");
+  });
+
+  it("schedules a save of changes waiting when autosave is turned on", async () => {
+    const { design } = openTestDesign();
+    design.ready();
+    design.change({ size: 2 });
+    expect(design.state().waiting).toBe(false);
+    design.setAutosave(true);
+    expect(design.state().waiting).toBe(true);
+    await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
+    expect(design.state()).toMatchObject({ id: "id-1", saved: sized(2), waiting: false });
+  });
+
   it("names an untitled design as the app suggests", async () => {
     const { design } = openTestDesign({
       app: { ...APP, suggestName: ({ size }) => `Size ${size}` },

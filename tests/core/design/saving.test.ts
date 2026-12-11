@@ -62,6 +62,27 @@ describe("saving", () => {
     expect(state()).toMatchObject({ waiting: false, writing: 0 });
   });
 
+  it("saves a change once, however many come before the pause ends", async () => {
+    const { saving: saves, saved, dispatch } = setUp();
+    for (const text of ["b", "c", "d"]) {
+      dispatch({ type: "changed", text });
+      saves.schedule();
+      await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS - 1);
+    }
+    expect(saved).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(saved).toEqual(["d"]);
+  });
+
+  it("saves the text there was when the save was asked for", async () => {
+    const { saving: saves, saved, dispatch } = setUp();
+    dispatch({ type: "changed", text: "b" });
+    const writing = saves.write();
+    dispatch({ type: "changed", text: "c" });
+    await writing;
+    expect(saved).toEqual(["b"]);
+  });
+
   it("drops a save still to come for a design no longer open", async () => {
     const { saving: saves, saved, dispatch } = setUp();
     dispatch({ type: "changed", text: "b" });
