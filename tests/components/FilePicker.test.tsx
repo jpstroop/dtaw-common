@@ -12,9 +12,14 @@ import { unreadable } from "../../src/components/FilePicker";
 import { file } from "../support/files";
 import { pick } from "../support/files";
 
-function picker(): { readonly onText: Mock; readonly onUnreadable: Mock } {
-  const onText = vi.fn();
-  const onUnreadable = vi.fn();
+interface Picker {
+  readonly onText: Mock<(text: string, fileName: string) => void>;
+  readonly onUnreadable: Mock<(fileName: string) => void>;
+}
+
+function picker(): Picker {
+  const onText = vi.fn<(text: string, fileName: string) => void>();
+  const onUnreadable = vi.fn<(fileName: string) => void>();
   render(<FilePicker label="Open file…" onText={onText} onUnreadable={onUnreadable} />);
   return { onText, onUnreadable };
 }

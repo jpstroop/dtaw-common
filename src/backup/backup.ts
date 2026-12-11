@@ -1,5 +1,6 @@
 import type { BackupEntry } from "../app/designApp";
 import type { DocumentCodec } from "../app/designApp";
+import { COPY_LOCALE } from "../app/words";
 import type { Words } from "../app/words";
 import { uniqueName } from "../names/uniqueName";
 import type { DesignStore } from "../store/designStore";
@@ -19,15 +20,11 @@ export interface RestoreReport {
 
 const NAMED_UP_TO = 3;
 
-const LIST = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+const NAME_LIST = new Intl.ListFormat(COPY_LOCALE, { style: "long", type: "conjunction" });
 
 async function everySaved(store: DesignStore): Promise<ReadonlyArray<StoredDesign>> {
   const records = await store.list();
   return Promise.all(records.map((record) => store.load(record.id)));
-}
-
-function sameKey(name: string, text: string): string {
-  return JSON.stringify([name, text]);
 }
 
 /** The name a backup is saved under, from the app's namespace. */
@@ -65,19 +62,25 @@ export async function restoreEntries<D>(
   entries: ReadonlyArray<BackupEntry<D>>,
 ): Promise<RestoreReport> {
   const everything = await everySaved(store);
-  const saved = new Set(everything.map(({ name, text }) => sameKey(name, text)));
+  const saved = new Map<string, Set<string>>();
+  const note = (name: string, text: string): void => {
+    const texts = saved.get(name);
+    if (texts === undefined) saved.set(name, new Set([text]));
+    else texts.add(text);
+  };
+  for (const { name, text } of everything) note(name, text);
   const taken = everything.map(({ name }) => name);
   const added: Array<string> = [];
   const skipped: Array<string> = [];
   for (const { name, saved: when, document } of entries) {
     const text = codec.serialize(document);
-    if (saved.has(sameKey(name, text))) {
+    if (saved.get(name)?.has(text) === true) {
       skipped.push(name);
       continue;
     }
     const unique = uniqueName(name, taken);
     await store.save({ name: unique, text, saved: savedTime(when) });
-    saved.add(sameKey(unique, text));
+    note(unique, text);
     taken.push(unique);
     added.push(unique);
   }
@@ -92,7 +95,7 @@ export function restoreMessage({ added, skipped }: RestoreReport, words: Words):
   const count = (list: ReadonlyArray<string>): string =>
     `${list.length} ${list.length === 1 ? words.singular : words.plural}`;
   const names = (list: ReadonlyArray<string>): string =>
-    LIST.format(list.map((name) => `“${name}”`));
+    NAME_LIST.format(list.map((name) => `“${name}”`));
   if (added.length === 0 && skipped.length === 0) return `The file holds no ${words.plural}.`;
   const addedText =
     added.length > NAMED_UP_TO

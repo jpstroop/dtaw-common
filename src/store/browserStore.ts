@@ -30,7 +30,7 @@ export function documentKey(namespace: string, id: string): string {
   return `${namespace}:design:${id}`;
 }
 
-function isRecord(value: unknown): value is DesignRecord {
+function isDesignRecord(value: unknown): value is DesignRecord {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -49,13 +49,22 @@ function isRecord(value: unknown): value is DesignRecord {
 }
 
 function isIndex(value: unknown): value is ReadonlyArray<DesignRecord> {
-  return Array.isArray(value) && value.every(isRecord);
+  return Array.isArray(value) && value.every(isDesignRecord);
 }
 
-function settled<T>(run: () => T): Promise<T> {
+function asPromise<T>(run: () => T): Promise<T> {
   return new Promise((resolve) => {
     resolve(run());
   });
+}
+
+function listedNewestFirst(
+  record: DesignRecord,
+  index: ReadonlyArray<DesignRecord>,
+): ReadonlyArray<DesignRecord> {
+  const others = index.filter((entry) => entry.id !== record.id);
+  const at = others.findIndex((entry) => entry.saved <= record.saved);
+  return at === -1 ? [...others, record] : [...others.slice(0, at), record, ...others.slice(at)];
 }
 
 function writeDocument(
@@ -82,7 +91,8 @@ function writeDocument(
 
 /**
  * A design store in the browser's storage: each design's document under its own key, and one
- * list of every design's record, written only when a record changes.
+ * list of every design's record, kept and read the most recently saved first, written only when
+ * a record changes.
  */
 export function browserStore(
   storage: BrowserStorage,
@@ -95,35 +105,35 @@ export function browserStore(
 ): DesignStore {
   const unreadable = `The list of saved ${words.plural} in this browser can’t be read.`;
   const gone = `That ${words.singular} is no longer saved in this browser.`;
-  const call = <T>(run: () => T): T => guarded(words, run);
+  const guardedCall = <T>(run: () => T): T => guarded(words, run);
   const readIndex = (): ReadonlyArray<DesignRecord> => {
-    const text = call(() => storage.getItem(indexKey(namespace)));
+    const text = guardedCall(() => storage.getItem(indexKey(namespace)));
     if (text === null) return [];
     const parsed = attempt((): unknown => JSON.parse(text), SyntaxError);
     if (!isIndex(parsed)) throw new StoreError(unreadable);
-    return parsed;
+    return [...parsed].sort((a, b) => b.saved.localeCompare(a.saved));
   };
   const writeIndex = (index: ReadonlyArray<DesignRecord>): void => {
-    call(() => {
+    guardedCall(() => {
       storage.setItem(indexKey(namespace), JSON.stringify(index));
     });
   };
-  const known = (index: ReadonlyArray<DesignRecord>, id: string): DesignRecord => {
+  const requireRecord = (index: ReadonlyArray<DesignRecord>, id: string): DesignRecord => {
     const record = index.find((entry) => entry.id === id);
     if (record === undefined) throw new StoreError(gone);
     return record;
   };
   return {
-    list: () => settled(() => [...readIndex()].sort((a, b) => b.saved.localeCompare(a.saved))),
+    list: () => asPromise(readIndex),
     load: (id) =>
-      settled(() => {
-        const record = known(readIndex(), id);
-        const text = call(() => storage.getItem(documentKey(namespace, id)));
+      asPromise(() => {
+        const record = requireRecord(readIndex(), id);
+        const text = guardedCall(() => storage.getItem(documentKey(namespace, id)));
         if (text === null) throw new StoreError(gone);
         return { ...record, text };
       }),
     save: ({ id = newId(), name, text, saved: when = now() }: DesignEntry) =>
-      settled(() => {
+      asPromise(() => {
         const saved = savedTime(when);
         if (saved === undefined) {
           throw new StoreError(`That ${words.singular} can’t be saved with the time “${when}”.`);
@@ -132,20 +142,20 @@ export function browserStore(
         const version = (index.find((entry) => entry.id === id)?.version ?? 0) + 1;
         const record: DesignRecord = { id, name, saved, version, synced: false };
         writeDocument(storage, words, documentKey(namespace, id), text, () => {
-          writeIndex([record, ...index.filter((entry) => entry.id !== id)]);
+          writeIndex(listedNewestFirst(record, index));
         });
         return record;
       }),
     rename: (id, name) =>
-      settled(() => {
+      asPromise(() => {
         const index = readIndex();
-        known(index, id);
+        requireRecord(index, id);
         writeIndex(index.map((entry) => (entry.id === id ? { ...entry, name } : entry)));
       }),
     remove: (id) =>
-      settled(() => {
+      asPromise(() => {
         writeIndex(readIndex().filter((entry) => entry.id !== id));
-        call(() => {
+        guardedCall(() => {
           storage.removeItem(documentKey(namespace, id));
         });
       }),

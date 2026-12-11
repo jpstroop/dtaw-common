@@ -2,7 +2,9 @@ import type { JSX } from "react";
 
 /** A button in a row of choices. */
 export interface Choice {
+  /** The button's text. */
   readonly label: string;
+  /** Called when the button is clicked. */
   readonly choose: () => void;
 }
 

@@ -12,8 +12,9 @@ import type { DesignStore } from "../../src/store/designStore";
 import { StoreError } from "../../src/store/storeError";
 import { answering } from "../support/answers";
 import type { Script } from "../support/answers";
-import { openTestDesign } from "../support/setUp";
-import type { TestDesign } from "../support/setUp";
+import { recordingTarget } from "../support/recordingTarget";
+import { openTestDesign } from "../support/testDesign";
+import type { TestDesign } from "../support/testDesign";
 import { APP } from "../support/testApp";
 import type { Thing } from "../support/testApp";
 import { sized } from "../support/testApp";
@@ -35,17 +36,9 @@ async function started(script: Script = {}, target?: FileTarget): Promise<Starte
   const test = openTestDesign();
   const actions = designActions(test.design);
   answering(test.design, script);
-  const files: Array<ExportFile> = [];
-  const backups = backupActions(
-    test.design,
-    actions,
-    target ?? {
-      save: (file): Promise<void> => {
-        files.push(file);
-        return Promise.resolve();
-      },
-    },
-  );
+  const recording = recordingTarget();
+  const files = recording.files;
+  const backups = backupActions(test.design, actions, target ?? recording.target);
   await actions.start();
   return { ...test, actions, backups, files, store: test.design.store };
 }
@@ -138,11 +131,13 @@ describe("backupActions", () => {
   it("lets an error that isn't an Error through", async () => {
     const odd: unknown = "odd";
     const test = openTestDesign({
-      ...APP,
-      backup: {
-        ...APP.backup,
-        parse: () => {
-          throw odd;
+      app: {
+        ...APP,
+        backup: {
+          ...APP.backup,
+          parse: () => {
+            throw odd;
+          },
         },
       },
     });

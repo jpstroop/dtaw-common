@@ -10,7 +10,7 @@ import { Modal } from "../../src/components/Modal";
 describe("Modal", () => {
   it("opens modally, titled by its heading, staying open as it renders again", () => {
     const { rerender, unmount } = render(
-      <Modal className="dtaw-test" title="Things" onCancel={vi.fn()}>
+      <Modal className="dtaw-test" title="Things" onCancel={vi.fn<() => void>()}>
         <p>Inside</p>
       </Modal>,
     );
@@ -19,7 +19,7 @@ describe("Modal", () => {
     expect(dialog.className).toBe("dtaw-dialog dtaw-test");
     expect(screen.getByRole("heading", { name: "Things" }).className).toBe("dtaw-dialog-title");
     rerender(
-      <Modal className="dtaw-test" title="Things" onCancel={vi.fn()}>
+      <Modal className="dtaw-test" title="Things" onCancel={vi.fn<() => void>()}>
         <p>Inside again</p>
       </Modal>,
     );
@@ -29,7 +29,7 @@ describe("Modal", () => {
   });
 
   it("leaves closing on Escape to whoever renders it", () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     render(
       <Modal className="dtaw-test" title="Things" onCancel={onCancel}>
         <p>Inside</p>

@@ -1,6 +1,9 @@
 import type { BackupEntry } from "../../src/app/designApp";
 import type { DesignApp } from "../../src/app/designApp";
-import { WORDS } from "./memoryStorage";
+import type { Words } from "../../src/app/words";
+
+/** The words the tests use. */
+export const WORDS: Words = { singular: "design", plural: "designs" };
 
 /** The document of the app the tests use. */
 export interface Thing {

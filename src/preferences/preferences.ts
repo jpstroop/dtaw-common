@@ -2,6 +2,8 @@ import type { Words } from "../app/words";
 import type { BrowserStorage } from "../store/browserStorage";
 import { guarded } from "../store/browserStorage";
 
+const ON = "on";
+
 /**
  * What the browser remembers between visits: whether autosave is on, and which design was open.
  * Each call throws a `StoreError` when storage refuses it.
@@ -25,8 +27,6 @@ export function autosaveKey(namespace: string): string {
 export function openKey(namespace: string): string {
   return `${namespace}:open`;
 }
-
-const ON = "on";
 
 /** Preferences kept in the browser's storage, under the namespace's keys. */
 export function browserPreferences(

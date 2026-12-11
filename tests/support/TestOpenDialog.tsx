@@ -1,13 +1,23 @@
 import type { JSX } from "react";
 import { OpenDialog } from "../../src/components/OpenDialog";
+import type { FileTarget } from "../../src/files/fileTarget";
 import { useTestApp } from "./useTestApp";
 
-/** The test app's Open dialog, shown once the app has started, and its open design's name. */
-export function TestOpenDialog({ onClose }: { readonly onClose: () => void }): JSX.Element {
-  const { storage } = useTestApp();
+/**
+ * The test app's Open dialog, shown once the app has started, saving files through `target`, with
+ * its open design's name as the page's heading.
+ */
+export function TestOpenDialog({
+  onClose,
+  target,
+}: {
+  readonly onClose: () => void;
+  readonly target: FileTarget;
+}): JSX.Element {
+  const { storage } = useTestApp(target);
   return (
     <>
-      <p className="test-open-name">{storage.name}</p>
+      <h1>{storage.name}</h1>
       {storage.ready && <OpenDialog storage={storage} onClose={onClose} />}
     </>
   );

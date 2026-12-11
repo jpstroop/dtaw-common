@@ -5,15 +5,12 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { SAVE_PAUSE_MS } from "../../src/open/openDesign";
-import { openDesign } from "../../src/open/openDesign";
 import type { UnsavedAnswer } from "../../src/open/question";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { openKey } from "../../src/preferences/preferences";
-import { browserStore } from "../../src/store/browserStore";
-import type { DesignStore } from "../../src/store/designStore";
 import { memoryStorage } from "../support/memoryStorage";
-import { openTestDesign } from "../support/setUp";
-import type { TestDesign } from "../support/setUp";
+import { openTestDesign } from "../support/testDesign";
+import type { TestDesign } from "../support/testDesign";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
 
@@ -41,15 +38,21 @@ describe("openDesign", () => {
   });
 
   it("starts with autosave as it was left", () => {
-    const { storage } = openTestDesign();
+    const storage = memoryStorage();
     browserPreferences(storage, APP).setAutosave(true);
-    const design = openDesign({
-      app: APP,
-      store: browserStore(storage, APP),
-      preferences: browserPreferences(storage, APP),
-      show: vi.fn(),
-    });
+    const { design } = openTestDesign({ storage });
     expect(design.state().autosave).toBe(true);
+  });
+
+  it("shows each document opened in the app until it stops listening", () => {
+    const { design, shown } = openTestDesign();
+    const display = vi.fn();
+    const stop = design.onShow(display);
+    design.show({ size: 2 }, undefined);
+    stop();
+    design.show({ size: 3 }, undefined);
+    expect(display.mock.calls).toEqual([[{ size: 2 }]]);
+    expect(shown).toEqual([{ size: 2 }, { size: 3 }]);
   });
 
   it("tells listeners of each change until they unsubscribe", () => {
@@ -106,7 +109,7 @@ describe("openDesign", () => {
   });
 
   it("names an untitled design Untitled when the app's suggestion is undefined", async () => {
-    const { design } = openTestDesign({ ...APP, suggestName: undefined });
+    const { design } = openTestDesign({ app: { ...APP, suggestName: undefined } });
     design.ready();
     design.change({ size: 5 });
     await design.write();
@@ -114,7 +117,9 @@ describe("openDesign", () => {
   });
 
   it("names an untitled design as the app suggests", async () => {
-    const { design } = openTestDesign({ ...APP, suggestName: ({ size }) => `Size ${size}` });
+    const { design } = openTestDesign({
+      app: { ...APP, suggestName: ({ size }) => `Size ${size}` },
+    });
     design.ready();
     design.change({ size: 5 });
     await design.write();
@@ -196,27 +201,17 @@ describe("openDesign", () => {
   it("starts with autosave off when storage refuses", () => {
     const storage = memoryStorage();
     storage.refuse("SecurityError");
-    const design = openDesign({
-      app: APP,
-      store: browserStore(storage, APP),
-      preferences: browserPreferences(storage, APP),
-      show: vi.fn(),
-    });
+    const { design } = openTestDesign({ storage });
     expect(design.state().autosave).toBe(false);
     expect(design.state().problem).toMatch(/blocks storage/);
   });
 
   it("lets any other error through", async () => {
-    const storage = memoryStorage();
-    const store: DesignStore = {
-      ...browserStore(storage, APP),
-      save: () => Promise.reject(new TypeError("a bug")),
-    };
-    const design = openDesign({
-      app: APP,
-      store,
-      preferences: browserPreferences(storage, APP),
-      show: vi.fn(),
+    const { design } = openTestDesign({
+      wrap: (store) => ({
+        ...store,
+        save: (): Promise<never> => Promise.reject(new TypeError("a bug")),
+      }),
     });
     design.change({ size: 2 });
     await expect(design.write()).rejects.toThrow(/a bug/);
@@ -261,7 +256,9 @@ describe("openDesign", () => {
 
   it("suggests Untitled, or the app's name for the document", () => {
     expect(openTestDesign().design.suggestion()).toBe("Untitled");
-    const { design } = openTestDesign({ ...APP, suggestName: ({ size }) => `Size ${size}` });
+    const { design } = openTestDesign({
+      app: { ...APP, suggestName: ({ size }) => `Size ${size}` },
+    });
     design.change({ size: 7 });
     expect(design.suggestion()).toBe("Size 7");
   });

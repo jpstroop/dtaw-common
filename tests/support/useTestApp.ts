@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FileTarget } from "../../src/files/fileTarget";
 import type { DesignStorage } from "../../src/hook/useDesignStorage";
 import { useDesignStorage } from "../../src/hook/useDesignStorage";
 import { APP } from "./testApp";
@@ -11,9 +12,12 @@ export interface TestApp {
   readonly storage: DesignStorage<Thing>;
 }
 
-/** The test app, keeping its designs in the browser's storage. */
-export function useTestApp(): TestApp {
+/**
+ * The test app, keeping its designs in the browser's storage and saving files through `target`,
+ * or downloading them when it is left out.
+ */
+export function useTestApp(target?: FileTarget): TestApp {
   const [document, setDocument] = useState<Thing>({ size: 0 });
-  const storage = useDesignStorage({ app: APP, document, setDocument });
+  const storage = useDesignStorage({ app: APP, document, setDocument, target });
   return { document, setDocument, storage };
 }

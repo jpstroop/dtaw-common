@@ -7,7 +7,7 @@ import { openKey } from "../../src/preferences/preferences";
 import type { Preferences } from "../../src/preferences/preferences";
 import { memoryStorage } from "../support/memoryStorage";
 import type { MemoryStorage } from "../support/memoryStorage";
-import { WORDS } from "../support/memoryStorage";
+import { WORDS } from "../support/testApp";
 
 function setUp(): { readonly storage: MemoryStorage; readonly preferences: Preferences } {
   const storage = memoryStorage();

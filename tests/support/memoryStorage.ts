@@ -1,8 +1,4 @@
-import type { Words } from "../../src/app/words";
 import type { BrowserStorage } from "../../src/store/browserStorage";
-
-/** The words the tests use. */
-export const WORDS: Words = { singular: "design", plural: "designs" };
 
 /** An in-memory stand-in for the browser's storage, with a way to make it refuse. */
 export interface MemoryStorage extends BrowserStorage {
@@ -39,22 +35,6 @@ export function memoryStorage(): MemoryStorage {
     removeItem: (key): void => {
       check();
       items.delete(key);
-    },
-  };
-}
-
-/** Ids `id-1`, `id-2`, … and times a minute apart, for a store whose results can be checked. */
-export function fixedClock(): { readonly newId: () => string; readonly now: () => string } {
-  let ids = 0;
-  let minutes = 0;
-  return {
-    newId: (): string => {
-      ids += 1;
-      return `id-${ids}`;
-    },
-    now: (): string => {
-      minutes += 1;
-      return new Date(Date.UTC(2026, 11, 1, 10, minutes)).toISOString();
     },
   };
 }

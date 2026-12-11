@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import { useCallback } from "react";
 import { useEffect } from "react";
 import { useReducer } from "react";
+import { COPY_LOCALE } from "../app/words";
 import type { DesignStorage } from "../hook/useDesignStorage";
 import type { DesignRecord } from "../store/designStore";
 import { savedTime } from "../store/savedTime";
@@ -36,7 +37,7 @@ function listingReducer(state: Listing, action: ListingAction): Listing {
   }
 }
 
-const SAVED_AT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const SAVED_AT = new Intl.DateTimeFormat(COPY_LOCALE, { dateStyle: "medium", timeStyle: "short" });
 
 /**
  * Lists the saved designs, the most recently saved first with when each was saved, if that can be
@@ -51,8 +52,7 @@ export function OpenDialog<D>({
   readonly onClose: () => void;
 }): JSX.Element {
   const [{ records, deleting, note }, dispatch] = useReducer(listingReducer, UNLISTED);
-  const { words, id, problem } = storage;
-  const { list } = storage;
+  const { words, id, problem, list } = storage;
   const refresh = useCallback(async (): Promise<void> => {
     const listed = await list();
     if (listed !== undefined) dispatch({ type: "listed", records: listed });

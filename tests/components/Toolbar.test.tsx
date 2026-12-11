@@ -25,7 +25,7 @@ function status(): string | null {
 async function shown(): Promise<void> {
   render(<TestToolbar />);
   await waitFor(() => {
-    expect(document.querySelector(".dtaw-open-name")?.textContent).toBe("Untitled");
+    expect(screen.getByText("Untitled")).toBeTruthy();
   });
 }
 
@@ -34,16 +34,19 @@ async function choose(dialog: string, choice: string): Promise<void> {
   fireEvent.click(within(shownDialog).getByRole("button", { name: choice }));
 }
 
+async function nameField(dialog: string): Promise<HTMLInputElement> {
+  const shownDialog = await screen.findByRole("dialog", { name: dialog });
+  return within(shownDialog).getByRole<HTMLInputElement>("textbox");
+}
+
 async function named(dialog: string, name: string, submit: string): Promise<void> {
-  const field = (await screen.findByRole("dialog", { name: dialog })).querySelector("input");
-  if (field === null) throw new Error("No name field");
-  fireEvent.change(field, { target: { value: name } });
+  fireEvent.change(await nameField(dialog), { target: { value: name } });
   await choose(dialog, submit);
 }
 
 async function opened(name: string): Promise<void> {
   await waitFor(() => {
-    expect(document.querySelector(".dtaw-open-name")?.textContent).toBe(name);
+    expect(screen.getByText(name)).toBeTruthy();
   });
 }
 
@@ -70,10 +73,8 @@ describe("Toolbar", () => {
     expect(screen.getByRole("img", { name: "Unsaved changes" }).textContent).toBe("•");
     expect(status()).toBe("Not saved");
     click("Save");
-    const field = (await screen.findByRole("dialog", { name: "Save design as" })).querySelector(
-      "input",
-    );
-    expect(field?.value).toBe("Untitled");
+    const field = await nameField("Save design as");
+    expect(field.value).toBe("Untitled");
     await named("Save design as", "Box", "Save");
     await opened("Box");
     expect(status()).toBe("Saved");
@@ -96,10 +97,8 @@ describe("Toolbar", () => {
   it("creates a design, asking about a name that's taken", async () => {
     await shown();
     click("New");
-    const field = (await screen.findByRole("dialog", { name: "New design" })).querySelector(
-      "input",
-    );
-    expect(field?.value).toBe("");
+    const field = await nameField("New design");
+    expect(field.value).toBe("");
     await named("New design", "Box", "Create");
     await opened("Box");
     click("New");
@@ -124,7 +123,7 @@ describe("Toolbar", () => {
   });
 
   it("starts a new design the app's own way, after asking about unsaved changes", async () => {
-    const onNew = vi.fn();
+    const onNew = vi.fn<() => void>();
     render(<TestToolbar onNew={onNew} />);
     await opened("Untitled");
     click("Grow");
@@ -151,10 +150,8 @@ describe("Toolbar", () => {
     await named("Save design as", "Copy", "Save");
     await opened("Copy");
     click("Rename");
-    const field = (await screen.findByRole("dialog", { name: "Rename design" })).querySelector(
-      "input",
-    );
-    expect(field?.value).toBe("Copy");
+    const field = await nameField("Rename design");
+    expect(field.value).toBe("Copy");
     await named("Rename design", "Chest", "Rename");
     await opened("Chest");
     click("Delete");

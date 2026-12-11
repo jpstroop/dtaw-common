@@ -12,8 +12,8 @@ import type { DesignStore } from "../../src/store/designStore";
 import { StoreError } from "../../src/store/storeError";
 import { answering } from "../support/answers";
 import type { Script } from "../support/answers";
-import { openTestDesign } from "../support/setUp";
-import type { TestDesign } from "../support/setUp";
+import { openTestDesign } from "../support/testDesign";
+import type { TestDesign } from "../support/testDesign";
 import { APP } from "../support/testApp";
 import type { Thing } from "../support/testApp";
 import { sized } from "../support/testApp";
@@ -29,7 +29,7 @@ async function started(
   app: DesignApp<Thing> = APP,
   wrap?: (store: DesignStore) => DesignStore,
 ): Promise<Started> {
-  const test = openTestDesign(app, wrap);
+  const test = openTestDesign({ app, wrap });
   const actions = designActions(test.design);
   const asked = answering(test.design, script);
   await actions.start();
@@ -109,14 +109,26 @@ describe("designActions", () => {
       expect(test.design.state().problem).toMatch(/blocks storage/);
     });
 
+    it("runs once, giving later calls the first call's promise", async () => {
+      const test = openTestDesign();
+      const actions = designActions(test.design);
+      const first = actions.start();
+      expect(actions.start()).toBe(first);
+      await first;
+      await actions.start();
+      expect(test.shown).toEqual([APP.defaults]);
+    });
+
     it("lets an error that isn't an Error through", async () => {
       const odd: unknown = "odd";
       const test = openTestDesign({
-        ...APP,
-        codec: {
-          ...APP.codec,
-          parse: () => {
-            throw odd;
+        app: {
+          ...APP,
+          codec: {
+            ...APP.codec,
+            parse: () => {
+              throw odd;
+            },
           },
         },
       });

@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useMemo } from "react";
-import { useRef } from "react";
 import { useState } from "react";
 import { useSyncExternalStore } from "react";
 import type { DesignApp } from "../app/designApp";
@@ -53,9 +52,11 @@ export interface DesignStorage<D> extends Omit<DesignActions<D>, "start">, Backu
   readonly name: string;
   /** Whether the open design has changed since it was saved or opened. */
   readonly unsaved: boolean;
+  /** Whether the open design is kept as it stands: saved, being saved, or not saved. */
   readonly status: SaveStatus;
   /** What went wrong last, while it stands. */
   readonly problem: string | undefined;
+  /** Whether autosave is on. */
   readonly autosave: boolean;
   /** The question waiting for the user's answer. */
   readonly question: Question | undefined;
@@ -75,18 +76,11 @@ export function useDesignStorage<D>({
   preferences,
   target,
 }: DesignStorageOptions<D>): DesignStorage<D> {
-  const shown = useRef(setDocument);
-  useEffect(() => {
-    shown.current = setDocument;
-  }, [setDocument]);
   const [{ design, actions, backups }] = useState(() => {
     const opened = openDesign({
       app,
       store: store ?? browserStore(localStorageArea, app),
       preferences: preferences ?? browserPreferences(localStorageArea, app),
-      show: (next) => {
-        shown.current(next);
-      },
     });
     const acting = designActions(opened);
     return {
@@ -96,12 +90,11 @@ export function useDesignStorage<D>({
     };
   });
   const state = useSyncExternalStore(design.subscribe, design.state);
-  const started = useRef(false);
   useLeaveWarning(unsaved(state));
 
+  useEffect(() => design.onShow(setDocument), [design, setDocument]);
+
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
     void actions.start();
   }, [actions]);
 

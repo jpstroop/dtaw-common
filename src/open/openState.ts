@@ -4,7 +4,7 @@ import type { Question } from "./question";
 export const UNTITLED = "Untitled";
 
 /** Whether the open design is kept as it stands: saved, being saved, or not saved. */
-export type SaveStatus = "saved" | "saving" | "not-saved";
+export type SaveStatus = "saved" | "saving" | "notSaved";
 
 /** Everything known about the open design. */
 export interface OpenState {
@@ -18,6 +18,7 @@ export interface OpenState {
   readonly saved: string;
   /** The open design's document text now. */
   readonly current: string;
+  /** Whether autosave is on. */
   readonly autosave: boolean;
   /** How many saves are under way. */
   readonly writing: number;
@@ -104,5 +105,5 @@ export function unsaved(state: OpenState): boolean {
 /** Whether the open design is kept as it stands; an untitled design is never saved. */
 export function saveStatus(state: OpenState): SaveStatus {
   if (state.writing > 0 || state.waiting) return "saving";
-  return state.id === undefined || unsaved(state) ? "not-saved" : "saved";
+  return state.id === undefined || unsaved(state) ? "notSaved" : "saved";
 }

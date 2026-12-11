@@ -12,8 +12,10 @@ import { useDesignStorage } from "../../src/hook/useDesignStorage";
 import { SAVE_PAUSE_MS } from "../../src/open/openDesign";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
+import { catchDownloads } from "../support/downloads";
 import { memoryStorage } from "../support/memoryStorage";
 import { APP } from "../support/testApp";
+import type { Thing } from "../support/testApp";
 import { sized } from "../support/testApp";
 import { useTestApp } from "../support/useTestApp";
 import type { TestApp } from "../support/useTestApp";
@@ -35,7 +37,7 @@ describe("useDesignStorage", () => {
       id: undefined,
       name: "Untitled",
       unsaved: false,
-      status: "not-saved",
+      status: "notSaved",
       problem: undefined,
       autosave: false,
       question: undefined,
@@ -47,7 +49,7 @@ describe("useDesignStorage", () => {
     act(() => {
       result.current.setDocument({ size: 2 });
     });
-    expect(result.current.storage).toMatchObject({ unsaved: true, status: "not-saved" });
+    expect(result.current.storage).toMatchObject({ unsaved: true, status: "notSaved" });
     const leaving = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
@@ -120,14 +122,7 @@ describe("useDesignStorage", () => {
   });
 
   it("keeps designs in the browser and downloads backups when those options are undefined", async () => {
-    const downloads: Array<string> = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      downloads.push(this.download);
-    });
-    Object.defineProperty(URL, "createObjectURL", { value: () => "blob:file", configurable: true });
-    Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+    const downloads = catchDownloads();
     try {
       const { result } = renderHook(() => {
         const [document, setDocument] = useState(APP.defaults);
@@ -148,12 +143,34 @@ describe("useDesignStorage", () => {
       expect(listed.map(({ name }) => name)).toEqual(["Box"]);
       expect(browserPreferences(localStorage, APP).openId()).toBe(result.current.id);
       await act(() => result.current.backUp());
-      expect(downloads).toEqual(["test-tool-backup.json"]);
+      expect(downloads.names).toEqual(["test-tool-backup.json"]);
     } finally {
-      vi.restoreAllMocks();
-      Reflect.deleteProperty(URL, "createObjectURL");
-      Reflect.deleteProperty(URL, "revokeObjectURL");
+      downloads.restore();
     }
+  });
+
+  it("shows designs through the latest setDocument only, and through none once unmounted", async () => {
+    const store = browserStore(memoryStorage(), APP);
+    const box = await store.save({ name: "Box", text: sized(3) });
+    const first = vi.fn<(document: Thing) => void>();
+    const second = vi.fn<(document: Thing) => void>();
+    const { result, rerender, unmount } = renderHook(
+      ({ setDocument }: { readonly setDocument: (document: Thing) => void }) =>
+        useDesignStorage({ app: APP, document: APP.defaults, setDocument, store }),
+      { initialProps: { setDocument: first } },
+    );
+    await waitFor(() => {
+      expect(result.current.ready).toBe(true);
+    });
+    expect(first.mock.calls).toEqual([[APP.defaults]]);
+    rerender({ setDocument: second });
+    await act(() => result.current.open(box.id));
+    expect(first).toHaveBeenCalledOnce();
+    expect(second.mock.calls).toEqual([[{ size: 3 }]]);
+    const storage = result.current;
+    unmount();
+    await expect(storage.create("Lid")).resolves.toBe(true);
+    expect(second).toHaveBeenCalledOnce();
   });
 
   it("starts once in strict mode", async () => {
@@ -166,13 +183,17 @@ describe("useDesignStorage", () => {
     const { result } = renderHook(
       () => {
         const [document, setDocument] = useState(APP.defaults);
-        return useDesignStorage({ app: APP, document, setDocument, store, preferences });
+        return {
+          document,
+          storage: useDesignStorage({ app: APP, document, setDocument, store, preferences }),
+        };
       },
       { reactStrictMode: true },
     );
     await waitFor(() => {
-      expect(result.current.name).toBe("Box");
+      expect(result.current.storage.name).toBe("Box");
     });
+    expect(result.current.document).toEqual({ size: 3 });
     expect(load).toHaveBeenCalledOnce();
   });
 

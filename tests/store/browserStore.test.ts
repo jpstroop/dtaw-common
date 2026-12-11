@@ -7,18 +7,19 @@ import { documentKey } from "../../src/store/browserStore";
 import { indexKey } from "../../src/store/browserStore";
 import type { DesignStore } from "../../src/store/designStore";
 import { StoreError } from "../../src/store/storeError";
-import { fixedClock } from "../support/memoryStorage";
 import { memoryStorage } from "../support/memoryStorage";
 import type { MemoryStorage } from "../support/memoryStorage";
-import { WORDS } from "../support/memoryStorage";
+import { APP } from "../support/testApp";
+import { WORDS } from "../support/testApp";
+import { testStore } from "../support/testDesign";
 
-const NAMESPACE = "test-tool";
+const NAMESPACE = APP.namespace;
 
 function setUp(): { readonly storage: MemoryStorage; readonly store: DesignStore } {
   const storage = memoryStorage();
   return {
     storage,
-    store: browserStore(storage, { namespace: NAMESPACE, words: WORDS, ...fixedClock() }),
+    store: testStore(storage),
   };
 }
 
@@ -68,6 +69,29 @@ describe("browserStore", () => {
     const now = await store.save({ name: "Now", text: "n" });
     expect(old.saved).toBe("2020-01-01T00:00:00.000Z");
     expect(await store.list()).toEqual([now, old]);
+  });
+
+  it("keeps its list newest first, a later save first among equal times", async () => {
+    const { storage, store } = setUp();
+    const now = await store.save({ name: "Now", text: "n" });
+    const old = await store.save({ name: "Old", text: "o", saved: "2020-01-01T00:00:00.000Z" });
+    const same = await store.save({ name: "Same", text: "s", saved: old.saved });
+    const middle = await store.save({ name: "Middle", text: "m", saved: "2023-01-01T00:00:00Z" });
+    const order = [now, middle, same, old];
+    expect(JSON.parse(storage.items.get(indexKey(NAMESPACE)) ?? "")).toEqual(order);
+    await store.rename(old.id, "Older");
+    await store.remove(middle.id);
+    expect(await store.list()).toEqual([now, same, { ...old, name: "Older" }]);
+  });
+
+  it("reads a list stored out of order newest first, and saves into it in order", async () => {
+    const { storage, store } = setUp();
+    const record = { version: 1, synced: false };
+    const old = { ...record, id: "old", name: "Old", saved: "2020-01-01T00:00:00.000Z" };
+    const fresh = { ...record, id: "new", name: "New", saved: "2026-01-01T00:00:00.000Z" };
+    storage.setItem(indexKey(NAMESPACE), JSON.stringify([old, fresh]));
+    const middle = await store.save({ name: "Mid", text: "m", saved: "2024-01-01T00:00:00.000Z" });
+    expect(await store.list()).toEqual([fresh, middle, old]);
   });
 
   it("refuses a time it can't read, saving nothing", async () => {

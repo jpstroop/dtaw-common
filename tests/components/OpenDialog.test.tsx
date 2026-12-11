@@ -9,10 +9,10 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import type { ExportFile } from "../../src/files/fileTarget";
 import type { JSX } from "react";
 import { useState } from "react";
 import { OpenDialog } from "../../src/components/OpenDialog";
-import { downloadFile } from "../../src/files/download";
 import { useDesignStorage } from "../../src/hook/useDesignStorage";
 import { browserPreferences } from "../../src/preferences/preferences";
 import { browserStore } from "../../src/store/browserStore";
@@ -20,29 +20,35 @@ import type { DesignStore } from "../../src/store/designStore";
 import { file } from "../support/files";
 import { pick } from "../support/files";
 import { pageStorage } from "../support/pageStorage";
+import { recordingTarget } from "../support/recordingTarget";
 import { APP } from "../support/testApp";
 import { sized } from "../support/testApp";
 import { TestOpenDialog } from "../support/TestOpenDialog";
 
-vi.mock("../../src/files/download", () => ({ downloadFile: vi.fn() }));
-
 const store = (): DesignStore => browserStore(pageStorage, APP);
 
-async function shown(): Promise<{ readonly onClose: Mock; readonly dialog: HTMLElement }> {
-  const onClose = vi.fn();
-  render(<TestOpenDialog onClose={onClose} />);
+interface Shown {
+  readonly onClose: Mock<() => void>;
+  readonly dialog: HTMLElement;
+  readonly files: ReadonlyArray<ExportFile>;
+}
+
+async function shown(): Promise<Shown> {
+  const onClose = vi.fn<() => void>();
+  const { target, files } = recordingTarget();
+  render(<TestOpenDialog onClose={onClose} target={target} />);
   const dialog = await screen.findByRole("dialog", { name: "Open design" });
-  return { onClose, dialog };
+  return { onClose, dialog, files };
 }
 
 function StoreOpenDialog({ store: given }: { readonly store: DesignStore }): JSX.Element {
   const [document, setDocument] = useState(APP.defaults);
   const storage = useDesignStorage({ app: APP, document, setDocument, store: given });
-  return storage.ready ? <OpenDialog storage={storage} onClose={vi.fn()} /> : <></>;
+  return storage.ready ? <OpenDialog storage={storage} onClose={vi.fn<() => void>()} /> : <></>;
 }
 
-function openName(): string | null | undefined {
-  return document.querySelector(".test-open-name")?.textContent;
+function openName(): string | null {
+  return screen.getByRole("heading", { level: 1 }).textContent;
 }
 
 describe("OpenDialog", () => {
@@ -57,13 +63,32 @@ describe("OpenDialog", () => {
     await shown();
     const list = await screen.findByRole("list", { name: "Saved designs" });
     const items = within(list).getAllByRole("listitem");
-    expect(items.map((item) => item.querySelector(".dtaw-saved-name")?.textContent)).toEqual([
-      "New",
-      "Old",
+    const opens = within(list).getAllByRole("button", { name: /^Open “/ });
+    expect(opens.map((open) => open.getAttribute("aria-label"))).toEqual([
+      "Open “New”",
+      "Open “Old”",
     ]);
-    const time = items[1]?.querySelector("time");
-    expect(time?.dateTime).toBe("2026-01-02T03:04:00.000Z");
-    expect(time?.textContent).toMatch(/^Saved .*2026/);
+    const time = within(items[1] ?? list).getByRole("time");
+    expect(time.getAttribute("datetime")).toBe("2026-01-02T03:04:00.000Z");
+    expect(time.textContent).toMatch(/^Saved Jan [12], 2026, \d{1,2}:\d{2}\s[AP]M$/);
+  });
+
+  it("writes save times in American English, whatever the browser's locale", async () => {
+    const locales: Array<Intl.LocalesArgument> = [];
+    class RecordingFormat extends Intl.DateTimeFormat {
+      constructor(locale?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+        super(locale, options);
+        locales.push(locale);
+      }
+    }
+    vi.stubGlobal("Intl", Object.create(Intl, { DateTimeFormat: { value: RecordingFormat } }));
+    try {
+      vi.resetModules();
+      await import("../../src/components/OpenDialog");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(locales).toEqual(["en-US"]);
   });
 
   it("leaves out a save time it can't read", async () => {
@@ -71,7 +96,7 @@ describe("OpenDialog", () => {
     render(<StoreOpenDialog store={{ ...store(), list: () => Promise.resolve([record]) }} />);
     const list = await screen.findByRole("list", { name: "Saved designs" });
     expect(within(list).getByText("Box")).toBeTruthy();
-    expect(list.querySelector("time")).toBeNull();
+    expect(within(list).queryByRole("time")).toBeNull();
   });
 
   it("opens a design, closing first, and marks the one open", async () => {
@@ -120,16 +145,12 @@ describe("OpenDialog", () => {
 
   it("downloads a saved design", async () => {
     await store().save({ name: "Box", text: sized(2) });
-    await shown();
+    const { files } = await shown();
     const download = await screen.findByRole("button", { name: "Download “Box”" });
     expect(download.title).toBe("Save this design as a file to keep or share");
     fireEvent.click(download);
     await waitFor(() => {
-      expect(downloadFile).toHaveBeenCalledWith({
-        name: "box.json",
-        contents: sized(2),
-        type: "application/json",
-      });
+      expect(files).toEqual([{ name: "box.json", contents: sized(2), type: "application/json" }]);
     });
   });
 
@@ -139,13 +160,13 @@ describe("OpenDialog", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Back up" }).disabled).toBe(true);
     cleanup();
     await store().save({ name: "Box", text: sized(2) });
-    await shown();
+    const { files } = await shown();
     await screen.findByRole("list", { name: "Saved designs" });
     fireEvent.click(screen.getByRole("button", { name: "Back up" }));
     await waitFor(() => {
-      expect(downloadFile).toHaveBeenCalledWith(
+      expect(files).toEqual([
         expect.objectContaining({ name: "test-tool-backup.json", type: "application/json" }),
-      );
+      ]);
     });
   });
 
