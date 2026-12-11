@@ -67,6 +67,14 @@ describe("restoreEntries", () => {
     expect(top?.saved).toBe("2020-01-02T00:00:00.000Z");
   });
 
+  it("numbers a name taken by a design restored before it", async () => {
+    const report = await restoreEntries(testStore(), APP.codec, [
+      { name: "Box", saved: "2020-01-01T00:00:00.000Z", document: { size: 2 } },
+      { name: "Box", saved: "2020-01-01T00:00:00.000Z", document: { size: 3 } },
+    ]);
+    expect(report).toEqual({ added: ["Box", "Box (2)"], skipped: [] });
+  });
+
   it("skips a design matching any saved design of its name", async () => {
     const saved = testStore();
     await saved.save({ name: "Box", text: sized(2) });
