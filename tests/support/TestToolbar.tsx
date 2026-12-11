@@ -7,15 +7,11 @@ import { useTestApp } from "./useTestApp";
  * The test app with its toolbar and status, and a Grow button that changes its document. `onNew`
  * goes to the toolbar.
  */
-export function TestToolbar({ onNew }: { readonly onNew?: () => void }): JSX.Element {
+export function TestToolbar({ onNew }: { readonly onNew?: (() => void) | undefined }): JSX.Element {
   const { document, setDocument, storage } = useTestApp();
   return (
     <>
-      {onNew === undefined ? (
-        <Toolbar storage={storage} />
-      ) : (
-        <Toolbar storage={storage} onNew={onNew} />
-      )}
+      <Toolbar storage={storage} onNew={onNew} />
       <DesignStatus storage={storage} />
       <button
         type="button"

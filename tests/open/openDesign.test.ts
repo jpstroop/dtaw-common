@@ -105,6 +105,14 @@ describe("openDesign", () => {
     await expect(design.store.load("id-2")).resolves.toMatchObject({ text: sized(4), version: 2 });
   });
 
+  it("names an untitled design Untitled when the app's suggestion is undefined", async () => {
+    const { design } = openTestDesign({ ...APP, suggestName: undefined });
+    design.ready();
+    design.change({ size: 5 });
+    await design.write();
+    expect(design.state().name).toBe("Untitled");
+  });
+
   it("names an untitled design as the app suggests", async () => {
     const { design } = openTestDesign({ ...APP, suggestName: ({ size }) => `Size ${size}` });
     design.ready();

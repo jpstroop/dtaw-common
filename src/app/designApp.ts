@@ -36,7 +36,7 @@ export interface DesignApp<D> {
   /** The document opened untitled when there is nothing to reopen or the open design is deleted. */
   readonly defaults: D;
   /** The document New starts from; `defaults` when left out. */
-  readonly blank?: D;
+  readonly blank?: D | undefined;
   /** A name to save an untitled design under; "Untitled" when left out. */
-  readonly suggestName?: (document: D) => string;
+  readonly suggestName?: ((document: D) => string) | undefined;
 }

@@ -119,6 +119,43 @@ describe("useDesignStorage", () => {
     });
   });
 
+  it("keeps designs in the browser and downloads backups when those options are undefined", async () => {
+    const downloads: Array<string> = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    Object.defineProperty(URL, "createObjectURL", { value: () => "blob:file", configurable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+    try {
+      const { result } = renderHook(() => {
+        const [document, setDocument] = useState(APP.defaults);
+        return useDesignStorage({
+          app: APP,
+          document,
+          setDocument,
+          store: undefined,
+          preferences: undefined,
+          target: undefined,
+        });
+      });
+      await waitFor(() => {
+        expect(result.current.ready).toBe(true);
+      });
+      await act(() => result.current.saveAs("Box"));
+      const listed = await browserStore(localStorage, APP).list();
+      expect(listed.map(({ name }) => name)).toEqual(["Box"]);
+      expect(browserPreferences(localStorage, APP).openId()).toBe(result.current.id);
+      await act(() => result.current.backUp());
+      expect(downloads).toEqual(["test-tool-backup.json"]);
+    } finally {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    }
+  });
+
   it("starts once in strict mode", async () => {
     const storage = memoryStorage();
     const saved = browserStore(storage, APP);

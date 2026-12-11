@@ -5,9 +5,9 @@ import type { UnsavedAnswer } from "../../src/open/question";
 
 /** The answers to give, in order, to each kind of question. */
 export interface Script {
-  readonly unsaved?: ReadonlyArray<UnsavedAnswer>;
-  readonly taken?: ReadonlyArray<TakenAnswer>;
-  readonly name?: ReadonlyArray<string | undefined>;
+  readonly unsaved?: ReadonlyArray<UnsavedAnswer> | undefined;
+  readonly taken?: ReadonlyArray<TakenAnswer> | undefined;
+  readonly name?: ReadonlyArray<string | undefined> | undefined;
 }
 
 /** Answers each question the open design asks from the script, giving the questions asked. */
