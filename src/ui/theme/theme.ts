@@ -31,7 +31,9 @@ export const THEME_SCRIPT = `document.documentElement.setAttribute("data-theme",
 /**
  * The theme shown, chosen as {@link THEME_SCRIPT} chooses it and set on the html element, with a
  * way to change it that saves the choice for the whole site. A browser that refuses storage with a
- * `DOMException` leaves the choice unsaved; any other error is a bug and is thrown.
+ * `DOMException` leaves the choice unsaved; any other error is a bug and is thrown. It reads
+ * storage and the system's color scheme while it renders, so it runs in the browser only, and it
+ * keeps the theme it starts with when the system's color scheme changes.
  */
 export function useTheme(): readonly [Theme, (theme: Theme) => void] {
   const [theme, setTheme] = useState(() => readTheme(THEME_KEY));

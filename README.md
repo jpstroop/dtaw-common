@@ -87,7 +87,7 @@ New asks about unsaved changes, then for a name, and opens the app's defaults un
 
 Each color is written as `light-dark(light value, dark value)`, so it follows the `color-scheme` where it is used. `data-theme="dark"` or `data-theme="light"` on the `<html>` element sets the page's color scheme; without it the page follows the system's color scheme, and is dark when the system has no preference.
 
-The theme chosen is kept for the whole site, in the browser's local storage. Put `THEME_SCRIPT` in an inline script in the page's head, so the theme is set before the page draws: the saved theme, or else light when the system prefers it, or else dark. A browser that blocks storage gets the system's theme.
+The theme chosen is kept for the whole site, in the browser's local storage. Put `THEME_SCRIPT` in an inline script in the page's head, so the theme is set before the page draws: the saved theme, or else light when the system prefers it, or else dark. A browser that blocks storage gets the system's theme. The script and the switch both set `data-theme`, so the theme is fixed when the page loads: a change to the system's color scheme shows on the next load.
 
 ```tsx
 <head>
@@ -95,7 +95,7 @@ The theme chosen is kept for the whole site, in the browser's local storage. Put
 </head>
 ```
 
-`<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message. Only a new message starts the six seconds again, so `onDismiss` need not keep the same identity between renders.
+`<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. It reads the saved theme and the system's while it renders, so render it in the browser only, for example with Astro's `client:only="react"`; rendered on a server, it throws. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message. Only a new message starts the six seconds again, so `onDismiss` need not keep the same identity between renders.
 
 ## Development
 

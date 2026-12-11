@@ -31,7 +31,8 @@ function Moon(): JSX.Element {
 
 /**
  * An icon button switching the whole site between the dark theme and the light one, and saving the
- * choice.
+ * choice. It reads the saved theme and the system's while it renders, through {@link useTheme}, so
+ * it renders in the browser only (with Astro's `client:only`, for example); on a server it throws.
  */
 export function ThemeSwitch(): JSX.Element {
   const [theme, setTheme] = useTheme();
