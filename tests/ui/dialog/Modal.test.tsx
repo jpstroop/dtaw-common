@@ -17,7 +17,12 @@ describe("Modal", () => {
     const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Things" });
     expect(dialog.open).toBe(true);
     expect(dialog.className).toBe("dtaw-dialog dtaw-test");
-    expect(screen.getByRole("heading", { name: "Things" }).className).toBe("dtaw-dialog-title");
+    const heading = screen.getByRole("heading", { name: "Things" });
+    expect(heading.className).toBe("dtaw-dialog-title");
+    expect(heading.parentElement?.className).toBe("dtaw-dialog-head");
+    const body = heading.parentElement?.parentElement;
+    expect([body?.className, body?.parentElement]).toEqual(["dtaw-dialog-body", dialog]);
+    expect(screen.getByText("Inside").parentElement).toBe(body);
     rerender(
       <Modal className="dtaw-test" title="Things" onCancel={vi.fn<() => void>()}>
         <p>Inside again</p>

@@ -13,6 +13,7 @@ describe("UnsavedDialog", () => {
     const answer = vi.fn<(reply: UnsavedAnswer) => void>();
     render(<UnsavedDialog question={{ kind: "unsaved", name: "Box", answer }} />);
     const dialog = screen.getByRole("dialog", { name: "Unsaved changes" });
+    expect(dialog.className).toBe("dtaw-dialog dtaw-unsaved-prompt dtaw-dialog-narrow");
     expect(dialog.textContent).toContain(
       "Save your changes to “Box” first? If you don’t, they’ll be lost.",
     );

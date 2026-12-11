@@ -25,7 +25,11 @@ export function DeleteDialog({
   readonly onCancel: () => void;
 }): JSX.Element {
   return (
-    <Modal className="dtaw-delete-dialog" title={`Delete ${words.singular}`} onCancel={onCancel}>
+    <Modal
+      className="dtaw-delete-dialog dtaw-dialog-narrow"
+      title={`Delete ${words.singular}`}
+      onCancel={onCancel}
+    >
       <p className="dtaw-dialog-text">Delete “{name}”? This can’t be undone.</p>
       <Choices
         choices={CHOICES}

@@ -19,7 +19,7 @@ export function UnsavedDialog({ question }: { readonly question: UnsavedQuestion
   const { name, answer } = question;
   return (
     <Modal
-      className="dtaw-unsaved-prompt"
+      className="dtaw-unsaved-prompt dtaw-dialog-narrow"
       title="Unsaved changes"
       onCancel={() => {
         answer("cancel");

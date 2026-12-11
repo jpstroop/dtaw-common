@@ -55,6 +55,9 @@ describe("OpenDialog", () => {
   it("says when nothing is saved yet, with a class for the app to style", async () => {
     await shown();
     expect((await screen.findByText("No saved designs yet.")).className).toBe("dtaw-empty");
+    expect(screen.getByRole("dialog", { name: "Open design" }).className).toBe(
+      "dtaw-dialog dtaw-open-dialog",
+    );
   });
 
   it("lists saved designs, newest first, with when each was saved", async () => {

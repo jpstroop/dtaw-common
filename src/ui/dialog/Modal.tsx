@@ -7,8 +7,8 @@ function showModal(dialog: HTMLDialogElement | null): void {
 }
 
 /**
- * A modal dialog, open while it is rendered, titled by a heading. Escape calls `onCancel`, so
- * whoever renders it decides when it closes.
+ * A modal dialog, open while it is rendered, titled by a heading in its head above its body. Escape
+ * calls `onCancel`, so whoever renders it decides when it closes.
  */
 export function Modal({
   className,
@@ -33,10 +33,14 @@ export function Modal({
         onCancel();
       }}
     >
-      <h2 id={titleId} className="dtaw-dialog-title">
-        {title}
-      </h2>
-      {children}
+      <div className="dtaw-dialog-body">
+        <div className="dtaw-dialog-head">
+          <h2 id={titleId} className="dtaw-dialog-title">
+            {title}
+          </h2>
+        </div>
+        {children}
+      </div>
     </dialog>
   );
 }

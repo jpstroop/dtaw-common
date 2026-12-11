@@ -22,7 +22,7 @@ function AutosaveBox({
   readonly storage: Pick<DesignControls, "autosave" | "setAutosave">;
 }): JSX.Element {
   return (
-    <label className="dtaw-autosave">
+    <label className="dtaw-check dtaw-autosave">
       <input
         type="checkbox"
         checked={storage.autosave}

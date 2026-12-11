@@ -62,9 +62,11 @@ describe("Toolbar", () => {
     ]);
     expect([button("New").disabled, button("Save as").disabled]).toEqual([false, false]);
     expect(button("New").title).toBe("Start a new design");
-    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Autosave" }).checked).toBe(
+    const autosave = screen.getByRole<HTMLInputElement>("checkbox", { name: "Autosave" });
+    expect([autosave.checked, autosave.parentElement?.className]).toEqual([
       false,
-    );
+      "dtaw-check dtaw-autosave",
+    ]);
   });
 
   it("marks unsaved changes, and saves an untitled design under a name", async () => {

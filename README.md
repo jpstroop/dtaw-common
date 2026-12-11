@@ -16,7 +16,7 @@ It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_des
 - Back up saves every design in one file; Restore adds a backup's designs, skipping those already saved.
 - Every storage call is asynchronous and can fail with a message for the user, so other storage can be added behind the same interface.
 - Exported files go through a file target. The one included downloads them.
-- The components are unstyled, with class names starting `dtaw-` for the app to style. Dialogs use the browser's `<dialog>`.
+- The components are styled by `components.css`, with class names starting `dtaw-` that a tool can use for its own parts too. Dialogs use the browser's `<dialog>`.
 
 ## Install
 
@@ -33,7 +33,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 - `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch and the message bar.
 - `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONValue`, `isJSONObject`, `isJSONArray` and `asJSONValue`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing and type sizes, with a dark and a light theme.
-- `dtaw-common/components.css`: styles for the shared components.
+- `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
 
 ## Use
 
@@ -96,6 +96,24 @@ The theme chosen is kept for the whole site, in the browser's local storage. Put
 ```
 
 `<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. It reads the saved theme and the system's while it renders, so render it in the browser only, for example with Astro's `client:only="react"`; rendered on a server, it throws. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message. Only a new message starts the six seconds again, so `onDismiss` need not keep the same identity between renders.
+
+## Component styles
+
+`components.css` styles this package's components and gives a tool the same look for its own header, panels, buttons, fields and dialogs. It uses only the tokens, so load `tokens.css` first. Every class starts with `dtaw-`.
+
+```tsx
+import "dtaw-common/tokens.css";
+import "dtaw-common/components.css";
+```
+
+- Header: `dtaw-header` holds a `dtaw-header-title`, with the page's `<h1>` and the open design, and `dtaw-header-actions`. A `dtaw-input` in the title is narrower, for renaming in place.
+- Panels: `dtaw-panel`, with a `dtaw-heading`.
+- Buttons: `dtaw-button`, grayed out when disabled; add `dtaw-button-primary` for the main action, or `dtaw-icon-button` for a square button holding only an icon (an `<svg class="dtaw-icon">`).
+- Segmented choices: a `dtaw-segmented` row of `dtaw-segment` buttons, with `role="radio"` and `aria-checked` (or `aria-pressed`) marking the one chosen.
+- Form fields: `dtaw-field` stacks a `dtaw-label`, the control, a `dtaw-hint` and a `dtaw-problem`; `dtaw-field-row` puts a label, a slider and its value in three columns, with a hint or problem under them. `dtaw-input` is a text field or select, outlined in red with `aria-invalid="true"`. `dtaw-check` is a label around a checkbox.
+- Dialogs: a `<dialog class="dtaw-dialog">` holds a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button; `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
+- The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok`, `dtaw-level-warn` or `dtaw-level-err`.
+- Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; `dtaw-open-design`, with `dtaw-open-name` (also for a button that renames the design, given as `DesignStatus`'s `name`), `dtaw-unsaved-mark` and `dtaw-status`; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
 
 ## Development
 
