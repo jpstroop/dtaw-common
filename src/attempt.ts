@@ -13,3 +13,10 @@ export function attempt<T, E extends Error>(
     throw err;
   }
 }
+
+/** Runs `run` now, giving a promise of its result that rejects with whatever it throws. */
+export function promised<T>(run: () => T): Promise<T> {
+  return new Promise((resolve) => {
+    resolve(run());
+  });
+}

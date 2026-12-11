@@ -30,6 +30,7 @@ export { browserStore } from "./store/browserStore";
 export type { BrowserStoreOptions } from "./store/browserStore";
 export { localStorageArea } from "./store/browserStorage";
 export type { BrowserStorage } from "./store/browserStorage";
+export type { StorageScope } from "./store/browserStorage";
 export { browserPreferences } from "./preferences/preferences";
 export type { Preferences } from "./preferences/preferences";
 

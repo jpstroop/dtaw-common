@@ -1,7 +1,8 @@
-import type { Words } from "../app/words";
 import { attempt } from "../attempt";
+import { promised } from "../attempt";
 import type { BrowserStorage } from "./browserStorage";
-import { guarded } from "./browserStorage";
+import { guardedStorage } from "./browserStorage";
+import type { StorageScope } from "./browserStorage";
 import type { DesignEntry } from "./designStore";
 import type { DesignRecord } from "./designStore";
 import type { DesignStore } from "./designStore";
@@ -9,11 +10,7 @@ import { savedTime } from "./savedTime";
 import { StoreError } from "./storeError";
 
 /** What a browser store needs besides its storage. */
-export interface BrowserStoreOptions {
-  /** The start of every key the store uses, such as "dovetail-designer". */
-  readonly namespace: string;
-  /** What the app calls its designs, for messages. */
-  readonly words: Words;
+export interface BrowserStoreOptions extends StorageScope {
   /** A new design's id; a random UUID when left out. */
   readonly newId?: (() => string) | undefined;
   /** The time now, as an ISO 8601 time; the clock's when left out. */
@@ -52,12 +49,6 @@ function isIndex(value: unknown): value is ReadonlyArray<DesignRecord> {
   return Array.isArray(value) && value.every(isDesignRecord);
 }
 
-function asPromise<T>(run: () => T): Promise<T> {
-  return new Promise((resolve) => {
-    resolve(run());
-  });
-}
-
 function listedNewestFirst(
   record: DesignRecord,
   index: ReadonlyArray<DesignRecord>,
@@ -69,22 +60,17 @@ function listedNewestFirst(
 
 function writeDocument(
   storage: BrowserStorage,
-  words: Words,
   key: string,
   text: string,
   listing: () => void,
 ): void {
-  const previous = guarded(words, () => storage.getItem(key));
-  guarded(words, () => {
-    storage.setItem(key, text);
-  });
+  const previous = storage.getItem(key);
+  storage.setItem(key, text);
   try {
     listing();
   } catch (err) {
-    guarded(words, () => {
-      if (previous === null) storage.removeItem(key);
-      else storage.setItem(key, previous);
-    });
+    if (previous === null) storage.removeItem(key);
+    else storage.setItem(key, previous);
     throw err;
   }
 }
@@ -95,7 +81,7 @@ function writeDocument(
  * a record changes.
  */
 export function browserStore(
-  storage: BrowserStorage,
+  browserStorage: BrowserStorage,
   {
     namespace,
     words,
@@ -105,18 +91,16 @@ export function browserStore(
 ): DesignStore {
   const unreadable = `The list of saved ${words.plural} in this browser can’t be read.`;
   const gone = `That ${words.singular} is no longer saved in this browser.`;
-  const guardedCall = <T>(run: () => T): T => guarded(words, run);
+  const storage = guardedStorage(browserStorage, words);
   const readIndex = (): ReadonlyArray<DesignRecord> => {
-    const text = guardedCall(() => storage.getItem(indexKey(namespace)));
+    const text = storage.getItem(indexKey(namespace));
     if (text === null) return [];
     const parsed = attempt((): unknown => JSON.parse(text), SyntaxError);
     if (!isIndex(parsed)) throw new StoreError(unreadable);
     return [...parsed].sort((a, b) => b.saved.localeCompare(a.saved));
   };
   const writeIndex = (index: ReadonlyArray<DesignRecord>): void => {
-    guardedCall(() => {
-      storage.setItem(indexKey(namespace), JSON.stringify(index));
-    });
+    storage.setItem(indexKey(namespace), JSON.stringify(index));
   };
   const requireRecord = (index: ReadonlyArray<DesignRecord>, id: string): DesignRecord => {
     const record = index.find((entry) => entry.id === id);
@@ -124,16 +108,16 @@ export function browserStore(
     return record;
   };
   return {
-    list: () => asPromise(readIndex),
+    list: () => promised(readIndex),
     load: (id) =>
-      asPromise(() => {
+      promised(() => {
         const record = requireRecord(readIndex(), id);
-        const text = guardedCall(() => storage.getItem(documentKey(namespace, id)));
+        const text = storage.getItem(documentKey(namespace, id));
         if (text === null) throw new StoreError(gone);
         return { ...record, text };
       }),
     save: ({ id = newId(), name, text, saved: when = now() }: DesignEntry) =>
-      asPromise(() => {
+      promised(() => {
         const saved = savedTime(when);
         if (saved === undefined) {
           throw new StoreError(`That ${words.singular} can’t be saved with the time “${when}”.`);
@@ -141,23 +125,21 @@ export function browserStore(
         const index = readIndex();
         const version = (index.find((entry) => entry.id === id)?.version ?? 0) + 1;
         const record: DesignRecord = { id, name, saved, version, synced: false };
-        writeDocument(storage, words, documentKey(namespace, id), text, () => {
+        writeDocument(storage, documentKey(namespace, id), text, () => {
           writeIndex(listedNewestFirst(record, index));
         });
         return record;
       }),
     rename: (id, name) =>
-      asPromise(() => {
+      promised(() => {
         const index = readIndex();
         requireRecord(index, id);
         writeIndex(index.map((entry) => (entry.id === id ? { ...entry, name } : entry)));
       }),
     remove: (id) =>
-      asPromise(() => {
+      promised(() => {
         writeIndex(readIndex().filter((entry) => entry.id !== id));
-        guardedCall(() => {
-          storage.removeItem(documentKey(namespace, id));
-        });
+        storage.removeItem(documentKey(namespace, id));
       }),
   };
 }
