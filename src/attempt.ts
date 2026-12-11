@@ -14,6 +14,22 @@ export function attempt<T, E extends Error>(
   }
 }
 
+/**
+ * Awaits `run`, resolving to an error of the given kind instead of rejecting with it. Any other
+ * error is rethrown, since it is a bug and not a problem with the input.
+ */
+export async function attemptAsync<T, E extends Error>(
+  run: () => Promise<T>,
+  kind: abstract new (...args: never[]) => E,
+): Promise<T | E> {
+  try {
+    return await run();
+  } catch (err) {
+    if (err instanceof kind) return err;
+    throw err;
+  }
+}
+
 /** Runs `run` now, giving a promise of its result that rejects with whatever it throws. */
 export function promised<T>(run: () => T): Promise<T> {
   return new Promise((resolve) => {
