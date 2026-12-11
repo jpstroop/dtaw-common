@@ -58,6 +58,28 @@ function settled<T>(run: () => T): Promise<T> {
   });
 }
 
+function writeDocument(
+  storage: BrowserStorage,
+  words: Words,
+  key: string,
+  text: string,
+  listing: () => void,
+): void {
+  const previous = guarded(words, () => storage.getItem(key));
+  guarded(words, () => {
+    storage.setItem(key, text);
+  });
+  try {
+    listing();
+  } catch (err) {
+    guarded(words, () => {
+      if (previous === null) storage.removeItem(key);
+      else storage.setItem(key, previous);
+    });
+    throw err;
+  }
+}
+
 /**
  * A design store in the browser's storage: each design's document under its own key, and one
  * list of every design's record, written only when a record changes.
@@ -108,11 +130,10 @@ export function browserStore(
         }
         const index = readIndex();
         const version = (index.find((entry) => entry.id === id)?.version ?? 0) + 1;
-        call(() => {
-          storage.setItem(documentKey(namespace, id), text);
-        });
         const record: DesignRecord = { id, name, saved, version, synced: false };
-        writeIndex([record, ...index.filter((entry) => entry.id !== id)]);
+        writeDocument(storage, words, documentKey(namespace, id), text, () => {
+          writeIndex([record, ...index.filter((entry) => entry.id !== id)]);
+        });
         return record;
       }),
     rename: (id, name) =>
@@ -123,11 +144,10 @@ export function browserStore(
       }),
     remove: (id) =>
       settled(() => {
-        const index = readIndex();
+        writeIndex(readIndex().filter((entry) => entry.id !== id));
         call(() => {
           storage.removeItem(documentKey(namespace, id));
         });
-        writeIndex(index.filter((entry) => entry.id !== id));
       }),
   };
 }
