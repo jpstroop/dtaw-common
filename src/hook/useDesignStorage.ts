@@ -31,11 +31,11 @@ export interface DesignStorageOptions<D> {
   /** Shows a document in the app. */
   readonly setDocument: (document: D) => void;
   /** Where designs are saved; the browser's local storage when left out. */
-  readonly store?: DesignStore;
+  readonly store?: DesignStore | undefined;
   /** Where preferences are kept; the browser's local storage when left out. */
-  readonly preferences?: Preferences;
+  readonly preferences?: Preferences | undefined;
   /** Where backups are saved; downloaded when left out. */
-  readonly target?: FileTarget;
+  readonly target?: FileTarget | undefined;
 }
 
 /**

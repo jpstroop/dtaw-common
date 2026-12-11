@@ -18,7 +18,7 @@ export function DesignStatus<D>({
   name,
 }: {
   readonly storage: DesignStorage<D>;
-  readonly name?: ReactNode;
+  readonly name?: ReactNode | undefined;
 }): JSX.Element {
   return (
     <p className="dtaw-open-design">

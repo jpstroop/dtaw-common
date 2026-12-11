@@ -162,8 +162,11 @@ describe("browserStore", () => {
     await expect(store.load(one.id)).resolves.toMatchObject({ text: "1" });
   });
 
-  it("gives random ids and the clock's time by default", async () => {
-    const store = browserStore(memoryStorage(), { namespace: NAMESPACE, words: WORDS });
+  it.each([
+    { namespace: NAMESPACE, words: WORDS },
+    { namespace: NAMESPACE, words: WORDS, newId: undefined, now: undefined },
+  ])("gives random ids and the clock's time by default", async (options) => {
+    const store = browserStore(memoryStorage(), options);
     const { id, saved } = await store.save({ name: "One", text: "1" });
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(Date.parse(saved)).not.toBeNaN();

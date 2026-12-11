@@ -179,6 +179,13 @@ describe("designActions", () => {
       expect(shown).toEqual([APP.defaults, APP.defaults]);
     });
 
+    it("starts from the defaults when the blank document is undefined", async () => {
+      const { design, actions, shown } = await started({}, { ...APP, blank: undefined });
+      await actions.create("Box");
+      expect(design.state()).toMatchObject({ name: "Box", saved: sized(1) });
+      expect(shown).toEqual([APP.defaults, APP.defaults]);
+    });
+
     it("starts from the app's blank document when it has one", async () => {
       const { design, actions, shown } = await started({}, { ...APP, blank: { size: 0 } });
       await actions.create("Box");

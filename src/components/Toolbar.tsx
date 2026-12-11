@@ -53,7 +53,7 @@ export function Toolbar<D>({
   onNew,
 }: {
   readonly storage: DesignStorage<D>;
-  readonly onNew?: () => void;
+  readonly onNew?: (() => void) | undefined;
 }): JSX.Element {
   const [asking, setAsking] = useState<Asking>(IDLE);
   const { words, id, name, unsaved, autosave, problem, question } = storage;

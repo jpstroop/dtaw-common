@@ -15,9 +15,9 @@ export interface BrowserStoreOptions {
   /** What the app calls its designs, for messages. */
   readonly words: Words;
   /** A new design's id; a random UUID when left out. */
-  readonly newId?: () => string;
+  readonly newId?: (() => string) | undefined;
   /** The time now, as an ISO 8601 time; the clock's when left out. */
-  readonly now?: () => string;
+  readonly now?: (() => string) | undefined;
 }
 
 /** The key of the list of saved designs in a namespace. */

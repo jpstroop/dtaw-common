@@ -10,15 +10,11 @@ import type { ReactNode } from "react";
 import { DesignStatus } from "../../src/components/DesignStatus";
 import { useTestApp } from "../support/useTestApp";
 
-function Status({ name }: { readonly name?: ReactNode }): JSX.Element {
+function Status({ name }: { readonly name?: ReactNode | undefined }): JSX.Element {
   const { document, setDocument, storage } = useTestApp();
   return (
     <>
-      {name === undefined ? (
-        <DesignStatus storage={storage} />
-      ) : (
-        <DesignStatus storage={storage} name={name} />
-      )}
+      <DesignStatus storage={storage} name={name} />
       <button
         type="button"
         onClick={() => {

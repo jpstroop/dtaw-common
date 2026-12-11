@@ -67,14 +67,6 @@ export function App() {
 
 New asks about unsaved changes, then for a name, and opens the app's defaults under it, or its `blank` document when it gives one, such as an empty drawing where the app opens with a sample. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`, which resolves to whether it created the design: false when the user cancels at a name that's taken, or when it can't be saved, so the app can keep its own work. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on.
 
-To send a file, such as a drawing, through the same target as backups:
-
-```ts
-import { downloadTarget } from "dtaw-storage";
-
-await downloadTarget.save({ name: "box.svg", contents: svgText, type: "image/svg+xml" });
-```
-
 ## Development
 
 It needs Node.js 24 or later.
