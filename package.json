@@ -1,5 +1,5 @@
 {
-  "name": "dtaw-storage",
+  "name": "dtaw-common",
   "version": "0.4.0",
   "description": "Save, open and manage designs in the browser, for React apps.",
   "private": true,
@@ -14,7 +14,7 @@
   "exports": {
     ".": {
       "types": "./lib/types/index.d.ts",
-      "default": "./lib/dtaw-storage.js"
+      "default": "./lib/dtaw-common.js"
     }
   },
   "scripts": {

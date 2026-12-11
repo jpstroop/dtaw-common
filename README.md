@@ -1,6 +1,6 @@
-# dtaw-storage
+# dtaw-common
 
-[![CI](https://github.com/jpstroop/dtaw-storage/actions/workflows/ci.yml/badge.svg)](https://github.com/jpstroop/dtaw-storage/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/jpstroop/dtaw-storage/graph/badge.svg)](https://codecov.io/gh/jpstroop/dtaw-storage) [![License](https://img.shields.io/github/license/jpstroop/dtaw-storage)](LICENSE)
+[![CI](https://github.com/jpstroop/dtaw-common/actions/workflows/ci.yml/badge.svg)](https://github.com/jpstroop/dtaw-common/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/jpstroop/dtaw-common/graph/badge.svg)](https://codecov.io/gh/jpstroop/dtaw-common) [![License](https://img.shields.io/github/license/jpstroop/dtaw-common)](LICENSE)
 
 Saving, opening and managing designs in the browser, for React apps. It gives an app the familiar file actions (New, Open, Save, Save as, Rename and Delete), an Autosave checkbox, backup and restore of every saved design, and the dialogs that go with them.
 
@@ -23,7 +23,7 @@ It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_des
 The package is installed from a release tag on GitHub. It needs React 19.
 
 ```bash
-npm install github:jpstroop/dtaw-storage#v0.4.0
+npm install github:jpstroop/dtaw-common#v0.4.0
 ```
 
 ## Use
@@ -32,10 +32,10 @@ Describe the app's document: what the app calls it, how to write it as text and 
 
 ```tsx
 import { useState } from "react";
-import { DesignStatus } from "dtaw-storage";
-import { Toolbar } from "dtaw-storage";
-import { useDesignStorage } from "dtaw-storage";
-import type { DesignApp } from "dtaw-storage";
+import { DesignStatus } from "dtaw-common";
+import { Toolbar } from "dtaw-common";
+import { useDesignStorage } from "dtaw-common";
+import type { DesignApp } from "dtaw-common";
 
 interface Box {
   readonly width: number;

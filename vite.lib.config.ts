@@ -10,7 +10,7 @@ export default defineConfig({
     lib: {
       entry: "src/index.ts",
       formats: ["es"],
-      fileName: "dtaw-storage",
+      fileName: "dtaw-common",
     },
     rolldownOptions: {
       external: ["react", "react-dom", "react/jsx-runtime"],
