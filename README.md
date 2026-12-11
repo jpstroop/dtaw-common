@@ -30,9 +30,10 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 
 ## Entry points
 
-- `dtaw-common`: the React parts: saving, the toolbar and its dialogs.
+- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch and the message bar.
 - `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONValue`, `isJSONObject`, `isJSONArray` and `asJSONValue`.
-- `dtaw-common/tokens.css` and `dtaw-common/components.css`: stylesheets for the shared design tokens and components.
+- `dtaw-common/tokens.css`: the shared colors, fonts, spacing and type sizes, with a dark and a light theme.
+- `dtaw-common/components.css`: styles for the shared components.
 
 ## Use
 
@@ -74,6 +75,27 @@ export function App() {
 `readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a button that renames the design when clicked. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"notSaved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
 
 New asks about unsaved changes, then for a name, and opens the app's defaults under it, or its `blank` document when it gives one, such as an empty drawing where the app opens with a sample. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`, which resolves to whether it created the design: false when the user cancels at a name that's taken, or when it can't be saved, so the app can keep its own work. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on. The toolbar shows the dialogs for the questions these ask; an app that asks them without a toolbar on the page renders `<QuestionDialog storage={storage} />` instead.
+
+## Theme and tokens
+
+`tokens.css` defines CSS custom properties on the page's root:
+
+- Colors: `--ink`, `--muted` and `--faint` for text; `--line`, `--line-soft` and `--line-strong` for rules and borders; `--page`, `--panel` and `--panel-soft` for backgrounds; `--blue`, `--blue-dark` and `--blue-tint` for links, actions and highlights; `--ok`, `--warn` and `--err` for messages; `--wood` for wood in drawings; and `--shadow`.
+- Fonts: `--sans` and `--mono`.
+- Spacing, smallest to largest: `--space-1` (2px) to `--space-9` (20px), in steps of 2px to 16px, then 20px.
+- Type sizes, smallest to largest: `--text-xs` (11px), `--text-sm` (12px), `--text-md` (13px), `--text-lg` (14px), `--text-xl` (18px) and `--text-2xl` (22px).
+
+Each color is written as `light-dark(light value, dark value)`, so it follows the `color-scheme` where it is used. `data-theme="dark"` or `data-theme="light"` on the `<html>` element sets the page's color scheme; without it the page follows the system's color scheme, and is dark when the system has no preference.
+
+The theme chosen is kept for the whole site, in the browser's local storage. Put `THEME_SCRIPT` in an inline script in the page's head, so the theme is set before the page draws: the saved theme, or else light when the system prefers it, or else dark. A browser that blocks storage gets the system's theme.
+
+```tsx
+<head>
+  <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+</head>
+```
+
+`<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message.
 
 ## Development
 
