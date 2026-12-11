@@ -26,6 +26,11 @@ const COLORS: ReadonlyArray<string> = [
   "shadow",
 ];
 
+const BRAND: Readonly<Record<string, string>> = {
+  "brand-wood": "#8a6a45",
+  "brand-blue": "#2f6fd6",
+};
+
 const SIZES: ReadonlyArray<string> = [
   "sans",
   "mono",
@@ -45,11 +50,19 @@ function declared(): ReadonlyMap<string, string> {
 describe("the tokens", () => {
   it("declare each color once, with a light and a dark value", () => {
     const tokens = declared();
-    expect([...tokens.keys()].sort()).toEqual([...COLORS, ...SIZES].sort());
+    expect(CSS.match(/^\s*--[a-z0-9-]+:/gm)).toHaveLength(tokens.size);
+    expect([...tokens.keys()].sort()).toEqual([...COLORS, ...Object.keys(BRAND), ...SIZES].sort());
     for (const color of COLORS) {
       expect(tokens.get(color)).toMatch(
         /^light-dark\((#[0-9a-f]{6}|rgb\([^)]*\)), (#[0-9a-f]{6}|rgb\([^)]*\))\)$/,
       );
+    }
+  });
+
+  it("keep the logo colors the same in both themes", () => {
+    const tokens = declared();
+    for (const [name, value] of Object.entries(BRAND)) {
+      expect(tokens.get(name)).toBe(value);
     }
   });
 

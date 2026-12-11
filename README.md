@@ -81,11 +81,12 @@ New asks about unsaved changes, then for a name, and opens the app's defaults un
 `tokens.css` defines CSS custom properties on the page's root:
 
 - Colors: `--ink`, `--muted` and `--faint` for text; `--line`, `--line-soft` and `--line-strong` for rules and borders; `--page`, `--panel` and `--panel-soft` for backgrounds; `--blue`, `--blue-dark` and `--blue-tint` for links, actions and highlights; `--ok`, `--warn` and `--err` for messages; `--wood` for wood in drawings; and `--shadow`.
+- Logo colors: `--brand-wood` and `--brand-blue`, the wood and blueprint colors of the site and tool logos. Unlike the colors above they stay the same in both themes, so anything drawn in them matches the logos exactly.
 - Fonts: `--sans` and `--mono`.
 - Spacing, smallest to largest: `--space-1` (2px) to `--space-9` (20px), in steps of 2px to 16px, then 20px.
 - Type sizes, smallest to largest: `--text-xs` (11px), `--text-sm` (12px), `--text-md` (13px), `--text-lg` (14px), `--text-xl` (18px) and `--text-2xl` (22px).
 
-Each color is written as `light-dark(light value, dark value)`, so it follows the `color-scheme` where it is used. `data-theme="dark"` or `data-theme="light"` on the `<html>` element sets the page's color scheme; without it the page follows the system's color scheme, and is dark when the system has no preference.
+Each interface color is written as `light-dark(light value, dark value)`, so it follows the `color-scheme` where it is used. `data-theme="dark"` or `data-theme="light"` on the `<html>` element sets the page's color scheme; without it the page follows the system's color scheme, and is dark when the system has no preference.
 
 The theme chosen is kept for the whole site, in the browser's local storage. Put `THEME_SCRIPT` in an inline script in the page's head, so the theme is set before the page draws: the saved theme, or else light when the system prefers it, or else dark. A browser that blocks storage gets the system's theme. The script and the switch both set `data-theme`, so the theme is fixed when the page loads: a change to the system's color scheme shows on the next load.
 

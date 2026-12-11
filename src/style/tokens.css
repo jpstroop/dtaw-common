@@ -1,8 +1,9 @@
 /*
  * Design tokens shared by the site and the tools: colors, fonts, spacing and type sizes.
- * Each color is light-dark(light value, dark value). The theme is set by data-theme="dark" or
- * data-theme="light" on the html element. Without it the page follows the system's color scheme,
- * and is dark when the system has no preference.
+ * Each interface color is light-dark(light value, dark value); the logo colors stay the same in
+ * both themes. The theme is set by data-theme="dark" or data-theme="light" on the html element.
+ * Without it the page follows the system's color scheme, and is dark when the system has no
+ * preference.
  */
 
 :root {
@@ -25,6 +26,9 @@
   --err: light-dark(#b42318, #ff7b6e);
   --wood: light-dark(#eadfcb, #4a3e2e);
   --shadow: light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 45%));
+
+  --brand-wood: #8a6a45;
+  --brand-blue: #2f6fd6;
 
   --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
