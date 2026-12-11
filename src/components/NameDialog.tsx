@@ -3,6 +3,7 @@ import { useId } from "react";
 import { useState } from "react";
 import type { Words } from "../app/words";
 import type { NamePurpose } from "../open/question";
+import { Button } from "./controls";
 import { Modal } from "./Modal";
 
 const SUBMIT: Readonly<Record<NamePurpose, string>> = {
@@ -73,9 +74,7 @@ export function NameDialog({
           <button type="submit" className="dtaw-button" disabled={trimmed === ""}>
             {SUBMIT[purpose]}
           </button>
-          <button type="button" className="dtaw-button" onClick={onCancel}>
-            Cancel
-          </button>
+          <Button label="Cancel" onClick={onCancel} />
         </div>
       </form>
     </Modal>

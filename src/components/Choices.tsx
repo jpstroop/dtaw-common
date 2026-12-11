@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { Button } from "./controls";
 
 /** A button in a row of choices, and the value choosing it gives. */
 export interface Choice<A> {
@@ -19,16 +20,13 @@ export function Choices<A>({
   return (
     <div className="dtaw-dialog-buttons">
       {choices.map(({ label, value }) => (
-        <button
+        <Button
           key={label}
-          type="button"
-          className="dtaw-button"
+          label={label}
           onClick={() => {
             onChoose(value);
           }}
-        >
-          {label}
-        </button>
+        />
       ))}
     </div>
   );

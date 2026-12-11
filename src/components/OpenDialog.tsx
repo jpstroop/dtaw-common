@@ -3,9 +3,12 @@ import { useCallback } from "react";
 import { useEffect } from "react";
 import { useReducer } from "react";
 import { COPY_LOCALE } from "../app/words";
+import type { Words } from "../app/words";
 import type { DesignStorage } from "../hook/useDesignStorage";
 import type { DesignRecord } from "../store/designStore";
 import { savedTime } from "../store/savedTime";
+import { Button } from "./controls";
+import { Problem } from "./controls";
 import { DeleteDialog } from "./DeleteDialog";
 import { FilePicker } from "./FilePicker";
 import { unreadable } from "./FilePicker";
@@ -39,6 +42,45 @@ function listingReducer(state: Listing, action: ListingAction): Listing {
 
 const SAVED_AT = new Intl.DateTimeFormat(COPY_LOCALE, { dateStyle: "medium", timeStyle: "short" });
 
+function SavedItem({
+  record,
+  words,
+  onOpen,
+  onDownload,
+  onDelete,
+}: {
+  readonly record: DesignRecord;
+  readonly words: Words;
+  /** Opens the design, or undefined while it is the one open. */
+  readonly onOpen: (() => void) | undefined;
+  readonly onDownload: () => void;
+  readonly onDelete: () => void;
+}): JSX.Element {
+  const saved = savedTime(record.saved);
+  return (
+    <li className="dtaw-saved-item" aria-current={onOpen === undefined ? "true" : undefined}>
+      <span className="dtaw-saved-name">{record.name}</span>
+      {saved !== undefined && (
+        <time className="dtaw-saved-time" dateTime={saved}>
+          Saved {SAVED_AT.format(new Date(saved))}
+        </time>
+      )}
+      <Button
+        label={onOpen === undefined ? "Opened" : "Open"}
+        ariaLabel={`Open “${record.name}”`}
+        onClick={onOpen}
+      />
+      <Button
+        label="Download"
+        ariaLabel={`Download “${record.name}”`}
+        title={`Save this ${words.singular} as a file to keep or share`}
+        onClick={onDownload}
+      />
+      <Button label="Delete" ariaLabel={`Delete “${record.name}”`} onClick={onDelete} />
+    </li>
+  );
+}
+
 /**
  * Lists the saved designs, the most recently saved first with when each was saved, if that can be
  * read, to open, download or delete one; opens a design file; and backs up every saved design or
@@ -65,65 +107,31 @@ export function OpenDialog<D>({
   }, [refresh]);
   return (
     <Modal className="dtaw-open-dialog" title={`Open ${words.singular}`} onCancel={onClose}>
-      {problem !== undefined && (
-        <p className="dtaw-problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <Problem problem={problem} />
       {records?.length === 0 && <p className="dtaw-empty">No saved {words.plural} yet.</p>}
       {records !== undefined && records.length > 0 && (
         <ul className="dtaw-saved-list" aria-label={`Saved ${words.plural}`}>
-          {records.map((record) => {
-            const open = record.id === id;
-            const saved = savedTime(record.saved);
-            return (
-              <li
-                key={record.id}
-                className="dtaw-saved-item"
-                aria-current={open ? "true" : undefined}
-              >
-                <span className="dtaw-saved-name">{record.name}</span>
-                {saved !== undefined && (
-                  <time className="dtaw-saved-time" dateTime={saved}>
-                    Saved {SAVED_AT.format(new Date(saved))}
-                  </time>
-                )}
-                <button
-                  type="button"
-                  className="dtaw-button"
-                  aria-label={`Open “${record.name}”`}
-                  disabled={open}
-                  onClick={() => {
-                    onClose();
-                    void storage.open(record.id);
-                  }}
-                >
-                  {open ? "Opened" : "Open"}
-                </button>
-                <button
-                  type="button"
-                  className="dtaw-button"
-                  aria-label={`Download “${record.name}”`}
-                  title={`Save this ${words.singular} as a file to keep or share`}
-                  onClick={() => {
-                    void storage.download(record.id);
-                  }}
-                >
-                  Download
-                </button>
-                <button
-                  type="button"
-                  className="dtaw-button"
-                  aria-label={`Delete “${record.name}”`}
-                  onClick={() => {
-                    dispatch({ type: "deleting", record });
-                  }}
-                >
-                  Delete
-                </button>
-              </li>
-            );
-          })}
+          {records.map((record) => (
+            <SavedItem
+              key={record.id}
+              record={record}
+              words={words}
+              onOpen={
+                record.id === id
+                  ? undefined
+                  : (): void => {
+                      onClose();
+                      void storage.open(record.id);
+                    }
+              }
+              onDownload={() => {
+                void storage.download(record.id);
+              }}
+              onDelete={() => {
+                dispatch({ type: "deleting", record });
+              }}
+            />
+          ))}
         </ul>
       )}
       <div className="dtaw-dialog-buttons">
@@ -135,17 +143,17 @@ export function OpenDialog<D>({
           }}
           onUnreadable={cantRead}
         />
-        <button
-          type="button"
-          className="dtaw-button"
+        <Button
+          label="Back up"
           title={`Save every saved ${words.singular} in one file`}
-          disabled={records === undefined || records.length === 0}
-          onClick={() => {
-            void storage.backUp();
-          }}
-        >
-          Back up
-        </button>
+          onClick={
+            records === undefined || records.length === 0
+              ? undefined
+              : (): void => {
+                  void storage.backUp();
+                }
+          }
+        />
         <FilePicker
           label="Restore…"
           onText={(text, fileName) => {
@@ -156,9 +164,7 @@ export function OpenDialog<D>({
           }}
           onUnreadable={cantRead}
         />
-        <button type="button" className="dtaw-button" onClick={onClose}>
-          Close
-        </button>
+        <Button label="Close" onClick={onClose} />
       </div>
       {note !== undefined && (
         <p className="dtaw-note" role="status">

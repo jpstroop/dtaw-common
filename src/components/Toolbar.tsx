@@ -2,6 +2,8 @@ import type { JSX } from "react";
 import { useState } from "react";
 import type { DesignStorage } from "../hook/useDesignStorage";
 import type { NamePurpose } from "../open/question";
+import { Button } from "./controls";
+import { Problem } from "./controls";
 import { DeleteDialog } from "./DeleteDialog";
 import { NameDialog } from "./NameDialog";
 import { OpenDialog } from "./OpenDialog";
@@ -15,29 +17,6 @@ type Asking =
   | { readonly kind: "deleting"; readonly id: string; readonly name: string };
 
 const IDLE: Asking = { kind: "idle" };
-
-function ToolButton({
-  label,
-  title,
-  onClick,
-}: {
-  readonly label: string;
-  readonly title: string;
-  /** What the button does, or undefined to gray it out. */
-  readonly onClick: (() => void) | undefined;
-}): JSX.Element {
-  return (
-    <button
-      type="button"
-      className="dtaw-button"
-      title={title}
-      disabled={onClick === undefined}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
 
 /**
  * The file actions for the open design: New, Open, Save (grayed out while autosave is on or nothing
@@ -125,7 +104,7 @@ export function Toolbar<D>({
   return (
     <div className="dtaw-toolbar">
       <div className="dtaw-toolbar-buttons">
-        <ToolButton
+        <Button
           label="New"
           title={`Start a new ${singular}`}
           onClick={() => {
@@ -136,14 +115,14 @@ export function Toolbar<D>({
             });
           }}
         />
-        <ToolButton
+        <Button
           label="Open"
           title={`Open a saved ${singular} or a file`}
           onClick={() => {
             setAsking({ kind: "opening" });
           }}
         />
-        <ToolButton
+        <Button
           label="Save"
           title={autosave ? "Changes save as you work" : `Save this ${singular}`}
           onClick={
@@ -154,14 +133,14 @@ export function Toolbar<D>({
                 }
           }
         />
-        <ToolButton
+        <Button
           label="Save as"
           title={`Save a copy of this ${singular} under a new name`}
           onClick={() => {
             naming("saveAs");
           }}
         />
-        <ToolButton
+        <Button
           label="Rename"
           title={`Rename this ${singular}`}
           onClick={
@@ -172,7 +151,7 @@ export function Toolbar<D>({
                 }
           }
         />
-        <ToolButton
+        <Button
           label="Delete"
           title={`Delete this ${singular}`}
           onClick={
@@ -194,11 +173,7 @@ export function Toolbar<D>({
           Autosave
         </label>
       </div>
-      {problem !== undefined && (
-        <p className="dtaw-problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <Problem problem={problem} />
       {actionDialog()}
       {questionDialog()}
     </div>
