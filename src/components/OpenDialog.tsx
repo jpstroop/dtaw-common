@@ -51,8 +51,7 @@ export function OpenDialog<D>({
   readonly onClose: () => void;
 }): JSX.Element {
   const [{ records, deleting, note }, dispatch] = useReducer(listingReducer, UNLISTED);
-  const { words, id, problem } = storage;
-  const { list } = storage;
+  const { words, id, problem, list } = storage;
   const refresh = useCallback(async (): Promise<void> => {
     const listed = await list();
     if (listed !== undefined) dispatch({ type: "listed", records: listed });

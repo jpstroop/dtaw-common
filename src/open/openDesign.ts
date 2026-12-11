@@ -15,13 +15,11 @@ import type { Question } from "./question";
 /** How long changes must pause before autosave saves them, so a slider's drag saves once. */
 export const SAVE_PAUSE_MS = 400;
 
-/** What the open design is kept in, and how to show a design in the app. */
+/** What the open design is kept in. */
 export interface OpenDesignConfig<D> {
   readonly app: DesignApp<D>;
   readonly store: DesignStore;
   readonly preferences: Preferences;
-  /** Shows a document in the app. */
-  readonly show: (document: D) => void;
 }
 
 /**
@@ -35,6 +33,11 @@ export interface OpenDesign<D> {
   readonly state: () => OpenState;
   /** Calls `listener` after each change, until the returned function is called. */
   readonly subscribe: (listener: () => void) => () => void;
+  /**
+   * Calls `display` with each document opened from now on, to show it in the app, until the
+   * returned function is called.
+   */
+  readonly onShow: (display: (document: D) => void) => () => void;
   /** Notes the app's document as it is now, saving it once changes pause when autosave is on. */
   readonly change: (document: D) => void;
   /**
@@ -77,13 +80,9 @@ export interface OpenDesign<D> {
 }
 
 /** The open design of an app, starting untitled with the app's defaults. */
-export function openDesign<D>({
-  app,
-  store,
-  preferences,
-  show,
-}: OpenDesignConfig<D>): OpenDesign<D> {
+export function openDesign<D>({ app, store, preferences }: OpenDesignConfig<D>): OpenDesign<D> {
   const listeners = new Set<() => void>();
+  const displays = new Set<(document: D) => void>();
   let state = initialState(app.codec.serialize(app.defaults), false);
   let latest = app.defaults;
   let serial = 0;
@@ -183,6 +182,12 @@ export function openDesign<D>({
         listeners.delete(listener);
       };
     },
+    onShow: (display) => {
+      displays.add(display);
+      return () => {
+        displays.delete(display);
+      };
+    },
     change: (document): void => {
       latest = document;
       const text = app.codec.serialize(document);
@@ -199,7 +204,7 @@ export function openDesign<D>({
         text: app.codec.serialize(document),
       });
       remember(saved?.id);
-      show(document);
+      for (const display of displays) display(document);
     },
     adopt: ({ id, name }, text): void => {
       leave();

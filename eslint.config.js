@@ -110,11 +110,6 @@ export default defineConfig(
     },
   },
   {
-    name: "a ref passed into one-time setup, until start-up is reworked",
-    files: ["src/hook/useDesignStorage.ts"],
-    rules: { "react-hooks/refs": "off" },
-  },
-  {
     name: "long functions, until they are split",
     files: [
       "src/components/OpenDialog.tsx",

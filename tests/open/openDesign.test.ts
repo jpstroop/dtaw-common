@@ -47,9 +47,19 @@ describe("openDesign", () => {
       app: APP,
       store: browserStore(storage, APP),
       preferences: browserPreferences(storage, APP),
-      show: vi.fn(),
     });
     expect(design.state().autosave).toBe(true);
+  });
+
+  it("shows each document opened in the app until it stops listening", () => {
+    const { design, shown } = openTestDesign();
+    const display = vi.fn();
+    const stop = design.onShow(display);
+    design.show({ size: 2 }, undefined);
+    stop();
+    design.show({ size: 3 }, undefined);
+    expect(display.mock.calls).toEqual([[{ size: 2 }]]);
+    expect(shown).toEqual([{ size: 2 }, { size: 3 }]);
   });
 
   it("tells listeners of each change until they unsubscribe", () => {
@@ -200,7 +210,6 @@ describe("openDesign", () => {
       app: APP,
       store: browserStore(storage, APP),
       preferences: browserPreferences(storage, APP),
-      show: vi.fn(),
     });
     expect(design.state().autosave).toBe(false);
     expect(design.state().problem).toMatch(/blocks storage/);
@@ -216,7 +225,6 @@ describe("openDesign", () => {
       app: APP,
       store,
       preferences: browserPreferences(storage, APP),
-      show: vi.fn(),
     });
     design.change({ size: 2 });
     await expect(design.write()).rejects.toThrow(/a bug/);

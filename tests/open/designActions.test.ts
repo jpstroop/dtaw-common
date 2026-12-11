@@ -109,6 +109,16 @@ describe("designActions", () => {
       expect(test.design.state().problem).toMatch(/blocks storage/);
     });
 
+    it("runs once, giving later calls the first call's promise", async () => {
+      const test = openTestDesign();
+      const actions = designActions(test.design);
+      const first = actions.start();
+      expect(actions.start()).toBe(first);
+      await first;
+      await actions.start();
+      expect(test.shown).toEqual([APP.defaults]);
+    });
+
     it("lets an error that isn't an Error through", async () => {
       const odd: unknown = "odd";
       const test = openTestDesign({

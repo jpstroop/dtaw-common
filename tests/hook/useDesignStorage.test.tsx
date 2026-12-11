@@ -166,13 +166,17 @@ describe("useDesignStorage", () => {
     const { result } = renderHook(
       () => {
         const [document, setDocument] = useState(APP.defaults);
-        return useDesignStorage({ app: APP, document, setDocument, store, preferences });
+        return {
+          document,
+          storage: useDesignStorage({ app: APP, document, setDocument, store, preferences }),
+        };
       },
       { reactStrictMode: true },
     );
     await waitFor(() => {
-      expect(result.current.name).toBe("Box");
+      expect(result.current.storage.name).toBe("Box");
     });
+    expect(result.current.document).toEqual({ size: 3 });
     expect(load).toHaveBeenCalledOnce();
   });
 

@@ -13,7 +13,10 @@ import type { UnsavedAnswer } from "./question";
  * name another design has asks whether to replace it or keep both.
  */
 export interface DesignActions<D> {
-  /** Opens the saved designs and the design open on the last visit, or the defaults untitled. */
+  /**
+   * Opens the design open on the last visit, or the defaults untitled. It runs once: later calls
+   * give the first call's promise.
+   */
   readonly start: () => Promise<void>;
   /**
    * Asks what to do with the open design's unsaved changes before they would be lost: Save, Don't
@@ -160,21 +163,24 @@ export function designActions<D>(design: OpenDesign<D>): DesignActions<D> {
       return action(...args);
     };
 
+  const start = async (): Promise<void> => {
+    const opened = await design.run(async () => {
+      const remembered = design.remembered();
+      const record = (await store.list()).find(({ id }) => id === remembered);
+      if (record === undefined) return false;
+      const stored = await store.load(record.id);
+      const document = parsed(stored.text, `“${stored.name}”`);
+      if (document === undefined) return false;
+      design.show(document, stored);
+      return true;
+    });
+    if (opened !== true) design.show(app.defaults, undefined);
+    design.ready();
+  };
+  let starting: Promise<void> | undefined;
+
   return {
-    start: async (): Promise<void> => {
-      const opened = await design.run(async () => {
-        const remembered = design.remembered();
-        const record = (await store.list()).find(({ id }) => id === remembered);
-        if (record === undefined) return false;
-        const stored = await store.load(record.id);
-        const document = parsed(stored.text, `“${stored.name}”`);
-        if (document === undefined) return false;
-        design.show(document, stored);
-        return true;
-      });
-      if (opened !== true) design.show(app.defaults, undefined);
-      design.ready();
-    },
+    start: () => (starting ??= start()),
     guard: fresh(guard),
     create: fresh(async (name: string, document: D = app.blank ?? app.defaults) => {
       const named = await naming("new", name, undefined);

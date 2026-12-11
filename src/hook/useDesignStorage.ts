@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useMemo } from "react";
-import { useRef } from "react";
 import { useState } from "react";
 import { useSyncExternalStore } from "react";
 import type { DesignApp } from "../app/designApp";
@@ -75,18 +74,11 @@ export function useDesignStorage<D>({
   preferences,
   target,
 }: DesignStorageOptions<D>): DesignStorage<D> {
-  const shown = useRef(setDocument);
-  useEffect(() => {
-    shown.current = setDocument;
-  }, [setDocument]);
   const [{ design, actions, backups }] = useState(() => {
     const opened = openDesign({
       app,
       store: store ?? browserStore(localStorageArea, app),
       preferences: preferences ?? browserPreferences(localStorageArea, app),
-      show: (next) => {
-        shown.current(next);
-      },
     });
     const acting = designActions(opened);
     return {
@@ -96,12 +88,11 @@ export function useDesignStorage<D>({
     };
   });
   const state = useSyncExternalStore(design.subscribe, design.state);
-  const started = useRef(false);
   useLeaveWarning(unsaved(state));
 
+  useEffect(() => design.onShow(setDocument), [design, setDocument]);
+
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
     void actions.start();
   }, [actions]);
 

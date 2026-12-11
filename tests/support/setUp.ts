@@ -35,13 +35,9 @@ export function openTestDesign(
   );
   const preferences = browserPreferences(storage, app);
   const shown: Array<Thing> = [];
-  const design = openDesign({
-    app,
-    store,
-    preferences,
-    show: (document) => {
-      shown.push(document);
-    },
+  const design = openDesign({ app, store, preferences });
+  design.onShow((document) => {
+    shown.push(document);
   });
   return { storage, design, shown };
 }
