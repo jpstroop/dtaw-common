@@ -8,6 +8,7 @@ import { vi } from "vitest";
 import { NameDialog } from "../../src/components/NameDialog";
 import { nameTitle } from "../../src/components/NameDialog";
 import { TakenDialog } from "../../src/components/NameDialog";
+import type { TakenAnswer } from "../../src/open/question";
 import type { TakenQuestion } from "../../src/open/question";
 import { WORDS } from "../support/testApp";
 
@@ -25,14 +26,14 @@ describe("nameTitle", () => {
 
 describe("NameDialog", () => {
   it("opens with the name selected, and gives the trimmed name", () => {
-    const onSubmit = vi.fn();
+    const onSubmit = vi.fn<(name: string) => void>();
     render(
       <NameDialog
         words={WORDS}
         purpose="rename"
         name="Box"
         onSubmit={onSubmit}
-        onCancel={vi.fn()}
+        onCancel={vi.fn<() => void>()}
       />,
     );
     expect(screen.getByRole("dialog", { name: "Rename design" })).toBeTruthy();
@@ -44,9 +45,15 @@ describe("NameDialog", () => {
   });
 
   it("refuses an empty name", () => {
-    const onSubmit = vi.fn();
+    const onSubmit = vi.fn<(name: string) => void>();
     render(
-      <NameDialog words={WORDS} purpose="new" name="" onSubmit={onSubmit} onCancel={vi.fn()} />,
+      <NameDialog
+        words={WORDS}
+        purpose="new"
+        name=""
+        onSubmit={onSubmit}
+        onCancel={vi.fn<() => void>()}
+      />,
     );
     const create = screen.getByRole<HTMLButtonElement>("button", { name: "Create" });
     expect(create.disabled).toBe(true);
@@ -56,13 +63,13 @@ describe("NameDialog", () => {
   });
 
   it("cancels with Cancel or Escape", () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     render(
       <NameDialog
         words={WORDS}
         purpose="saveAs"
         name="Box"
-        onSubmit={vi.fn()}
+        onSubmit={vi.fn<(name: string) => void>()}
         onCancel={onCancel}
       />,
     );
@@ -75,7 +82,7 @@ describe("NameDialog", () => {
 
 describe("TakenDialog", () => {
   it("asks whether to replace a design with the name or keep both", () => {
-    const answer = vi.fn();
+    const answer = vi.fn<(reply: TakenAnswer) => void>();
     const question: TakenQuestion = {
       kind: "taken",
       purpose: "new",

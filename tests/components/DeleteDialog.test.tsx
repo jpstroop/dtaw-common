@@ -10,8 +10,8 @@ import { WORDS } from "../support/testApp";
 
 describe("DeleteDialog", () => {
   it("asks before deleting, and cancels with Cancel or Escape", () => {
-    const onDelete = vi.fn();
-    const onCancel = vi.fn();
+    const onDelete = vi.fn<() => void>();
+    const onCancel = vi.fn<() => void>();
     render(<DeleteDialog words={WORDS} name="Box" onDelete={onDelete} onCancel={onCancel} />);
     const dialog = screen.getByRole("dialog", { name: "Delete design" });
     expect(dialog.textContent).toContain("Delete “Box”? This can’t be undone.");

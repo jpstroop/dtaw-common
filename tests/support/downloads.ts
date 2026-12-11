@@ -21,7 +21,10 @@ export function catchDownloads(
     names.push(this.download);
   });
   Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true });
-  Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true });
+  Object.defineProperty(URL, "revokeObjectURL", {
+    value: vi.fn<(url: string) => void>(),
+    configurable: true,
+  });
   return {
     names,
     restore: (): void => {

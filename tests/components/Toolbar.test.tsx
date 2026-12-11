@@ -123,7 +123,7 @@ describe("Toolbar", () => {
   });
 
   it("starts a new design the app's own way, after asking about unsaved changes", async () => {
-    const onNew = vi.fn();
+    const onNew = vi.fn<() => void>();
     render(<TestToolbar onNew={onNew} />);
     await opened("Untitled");
     click("Grow");

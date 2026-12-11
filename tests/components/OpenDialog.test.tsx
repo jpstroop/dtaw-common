@@ -44,7 +44,7 @@ async function shown(): Promise<Shown> {
 function StoreOpenDialog({ store: given }: { readonly store: DesignStore }): JSX.Element {
   const [document, setDocument] = useState(APP.defaults);
   const storage = useDesignStorage({ app: APP, document, setDocument, store: given });
-  return storage.ready ? <OpenDialog storage={storage} onClose={vi.fn()} /> : <></>;
+  return storage.ready ? <OpenDialog storage={storage} onClose={vi.fn<() => void>()} /> : <></>;
 }
 
 function openName(): string | null {

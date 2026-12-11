@@ -9,8 +9,8 @@ import { Choices } from "../../src/components/Choices";
 
 describe("Choices", () => {
   it("gives each choice a button, in order", () => {
-    const yes = vi.fn();
-    const no = vi.fn();
+    const yes = vi.fn<() => void>();
+    const no = vi.fn<() => void>();
     render(
       <Choices
         choices={[

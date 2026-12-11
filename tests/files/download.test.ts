@@ -19,7 +19,7 @@ describe("downloadFile", () => {
       },
       configurable: true,
     });
-    const revoke = vi.fn();
+    const revoke = vi.fn<(url: string) => void>();
     Object.defineProperty(URL, "revokeObjectURL", { value: revoke, configurable: true });
     const links: Array<HTMLAnchorElement> = [];
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (

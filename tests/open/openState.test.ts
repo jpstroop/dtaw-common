@@ -48,7 +48,11 @@ describe("openState", () => {
     expect(openReducer(START, { type: "renamed", name: "Lid" }).name).toBe("Lid");
     expect(openReducer(START, { type: "autosave", on: true }).autosave).toBe(true);
     expect(openReducer(START, { type: "problem", problem: "full" }).problem).toBe("full");
-    const question: Question = { kind: "name", name: "Box", answer: vi.fn() };
+    const question: Question = {
+      kind: "name",
+      name: "Box",
+      answer: vi.fn<(name: string | undefined) => void>(),
+    };
     expect(openReducer(START, { type: "asked", question }).question).toBe(question);
   });
 });
