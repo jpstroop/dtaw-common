@@ -4,19 +4,33 @@ import type { DesignControls } from "../storage/useDesignStorage";
 import type { NamePurpose } from "../../core/design/question";
 import { Button } from "../control/controls";
 import { Problem } from "../control/controls";
-import { DeleteDialog } from "../dialog/DeleteDialog";
-import { NameDialog } from "../dialog/NameDialog";
-import { OpenDialog } from "../dialog/OpenDialog";
-import { TakenDialog } from "../dialog/TakenDialog";
-import { UnsavedDialog } from "../dialog/UnsavedDialog";
+import { QuestionDialog } from "../dialog/QuestionDialog";
+import type { Asking } from "./AskingDialog";
+import { AskingDialog } from "./AskingDialog";
+import { IDLE } from "./AskingDialog";
 
-type Asking =
-  | { readonly kind: "idle" }
-  | { readonly kind: "naming"; readonly purpose: NamePurpose }
-  | { readonly kind: "opening" }
-  | { readonly kind: "deleting"; readonly id: string; readonly name: string };
+function when(enabled: boolean, act: () => void): (() => void) | undefined {
+  return enabled ? act : undefined;
+}
 
-const IDLE: Asking = { kind: "idle" };
+function AutosaveBox({
+  storage,
+}: {
+  readonly storage: Pick<DesignControls, "autosave" | "setAutosave">;
+}): JSX.Element {
+  return (
+    <label className="dtaw-autosave">
+      <input
+        type="checkbox"
+        checked={storage.autosave}
+        onChange={(ev) => {
+          storage.setAutosave(ev.currentTarget.checked);
+        }}
+      />
+      Autosave
+    </label>
+  );
+}
 
 /**
  * The file actions for the open design: New, Open, Save (grayed out while autosave is on or nothing
@@ -35,71 +49,13 @@ export function Toolbar({
   readonly onNew?: (() => void) | undefined;
 }): JSX.Element {
   const [asking, setAsking] = useState<Asking>(IDLE);
-  const { words, id, name, unsaved, autosave, problem, question } = storage;
+  const { words, id, name, unsaved, autosave, problem } = storage;
   const { singular } = words;
   const idle = (): void => {
     setAsking(IDLE);
   };
   const naming = (purpose: NamePurpose): void => {
     setAsking({ kind: "naming", purpose });
-  };
-  const questionDialog = (): JSX.Element | undefined => {
-    switch (question?.kind) {
-      case "unsaved":
-        return <UnsavedDialog question={question} />;
-      case "taken":
-        return <TakenDialog words={words} question={question} />;
-      case "name":
-        return (
-          <NameDialog
-            words={words}
-            purpose="saveAs"
-            name={question.name}
-            onSubmit={question.answer}
-            onCancel={() => {
-              question.answer(undefined);
-            }}
-          />
-        );
-      case undefined:
-        return undefined;
-    }
-  };
-  const actionDialog = (): JSX.Element | undefined => {
-    switch (asking.kind) {
-      case "idle":
-        return undefined;
-      case "opening":
-        return <OpenDialog storage={storage} onClose={idle} />;
-      case "naming": {
-        const { purpose } = asking;
-        return (
-          <NameDialog
-            words={words}
-            purpose={purpose}
-            name={purpose === "new" ? "" : name}
-            onSubmit={(chosen) => {
-              idle();
-              const act = { new: storage.create, saveAs: storage.saveAs, rename: storage.rename };
-              void act[purpose](chosen);
-            }}
-            onCancel={idle}
-          />
-        );
-      }
-      case "deleting":
-        return (
-          <DeleteDialog
-            words={words}
-            name={asking.name}
-            onDelete={() => {
-              idle();
-              void storage.remove(asking.id);
-            }}
-            onCancel={idle}
-          />
-        );
-    }
   };
   return (
     <div className="dtaw-toolbar">
@@ -125,13 +81,9 @@ export function Toolbar({
         <Button
           label="Save"
           title={autosave ? "Changes save as you work" : `Save this ${singular}`}
-          onClick={
-            autosave || !unsaved
-              ? undefined
-              : (): void => {
-                  void storage.save();
-                }
-          }
+          onClick={when(!autosave && unsaved, () => {
+            void storage.save();
+          })}
         />
         <Button
           label="Save as"
@@ -143,13 +95,9 @@ export function Toolbar({
         <Button
           label="Rename"
           title={`Rename this ${singular}`}
-          onClick={
-            id === undefined
-              ? undefined
-              : (): void => {
-                  naming("rename");
-                }
-          }
+          onClick={when(id !== undefined, () => {
+            naming("rename");
+          })}
         />
         <Button
           label="Delete"
@@ -162,20 +110,11 @@ export function Toolbar({
                 }
           }
         />
-        <label className="dtaw-autosave">
-          <input
-            type="checkbox"
-            checked={autosave}
-            onChange={(ev) => {
-              storage.setAutosave(ev.currentTarget.checked);
-            }}
-          />
-          Autosave
-        </label>
+        <AutosaveBox storage={storage} />
       </div>
       <Problem problem={problem} />
-      {actionDialog()}
-      {questionDialog()}
+      <AskingDialog asking={asking} storage={storage} idle={idle} />
+      <QuestionDialog storage={storage} />
     </div>
   );
 }

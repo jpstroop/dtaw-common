@@ -141,7 +141,7 @@ export default defineConfig(
   },
   {
     name: "long functions, until they are split",
-    files: ["src/ui/toolbar/Toolbar.tsx", "src/core/design/openDesign.ts"],
+    files: ["src/core/design/openDesign.ts"],
     rules: { "max-lines-per-function": "off" },
   },
 );
