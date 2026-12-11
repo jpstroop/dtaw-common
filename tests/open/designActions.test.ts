@@ -71,17 +71,25 @@ describe("fileBase", () => {
   });
 });
 
+type Act = (actions: DesignActions<Thing>, id: string) => Promise<unknown>;
+
+const ACTIONS: Readonly<Record<keyof DesignActions<Thing>, Act | undefined>> = {
+  guard: (actions) => actions.guard(),
+  create: (actions) => actions.create("Lid"),
+  open: (actions, id) => actions.open(id),
+  save: (actions) => actions.save(),
+  saveAs: (actions) => actions.saveAs("Copy"),
+  rename: (actions) => actions.rename("Chest"),
+  remove: (actions, id) => actions.remove(id),
+  openFile: (actions) => actions.openFile(sized(3), "Lid.json"),
+  setAutosave: undefined,
+  list: undefined,
+};
+
 describe("designActions", () => {
-  it.each<readonly [string, (actions: DesignActions<Thing>, id: string) => Promise<unknown>]>([
-    ["guard", (actions) => actions.guard()],
-    ["create", (actions) => actions.create("Lid")],
-    ["open", (actions, id) => actions.open(id)],
-    ["save", (actions) => actions.save()],
-    ["saveAs", (actions) => actions.saveAs("Copy")],
-    ["rename", (actions) => actions.rename("Chest")],
-    ["remove", (actions, id) => actions.remove(id)],
-    ["openFile", (actions) => actions.openFile(sized(3), "Lid.json")],
-  ])("clears the problem shown as %s begins", async (_name, act) => {
+  it.each(
+    Object.entries(ACTIONS).filter((entry): entry is [string, Act] => entry[1] !== undefined),
+  )("clears the problem shown as %s begins", async (_name, act) => {
     const { design, actions, store } = await started();
     await actions.create("Box");
     const [box] = await store.list();
