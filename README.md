@@ -23,7 +23,7 @@ It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_des
 The package is installed from a release tag on GitHub. It needs React 19.
 
 ```bash
-npm install github:jpstroop/dtaw-common#v0.5.0
+npm install github:jpstroop/dtaw-common#v0.6.0
 ```
 
 Apps list `dtaw-common` as a peer dependency, so the page that hosts them supplies one version for all of them.
