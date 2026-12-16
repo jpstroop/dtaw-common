@@ -27,6 +27,7 @@ function scriptTheme(): string | undefined {
 }
 
 function hookTheme(): Theme {
+  document.documentElement.removeAttribute("data-theme");
   const { result, unmount } = renderHook(() => useTheme());
   const [theme] = result.current;
   expect(document.documentElement.getAttribute("data-theme")).toBe(theme);
@@ -94,6 +95,25 @@ describe("useTheme", () => {
     });
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(pageStorage.items.has(KEY)).toBe(false);
+  });
+
+  it("starts from the theme the page shows, so one storage refused stays as it shows again", () => {
+    systemPrefersLight(false);
+    pageStorage.refuse("QuotaExceededError", "writes");
+    const first = renderHook(() => useTheme());
+    act(() => {
+      first.result.current[1]("light");
+    });
+    first.unmount();
+    const again = renderHook(() => useTheme());
+    expect(again.result.current[0]).toBe("light");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
+
+  it("ignores a theme on the page that it doesn't know", () => {
+    systemPrefersLight(true);
+    document.documentElement.setAttribute("data-theme", "sepia");
+    expect(renderHook(() => useTheme()).result.current[0]).toBe("light");
   });
 
   it("lets any other error from saving through, as a bug", () => {

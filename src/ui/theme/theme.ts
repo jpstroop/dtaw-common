@@ -28,15 +28,21 @@ function readTheme(key: string): Theme {
  */
 export const THEME_SCRIPT = `document.documentElement.setAttribute("data-theme", (${readTheme.toString()})(${JSON.stringify(THEME_KEY)}));`;
 
+function shownTheme(): Theme {
+  const shown = document.documentElement.getAttribute("data-theme");
+  return shown === "dark" || shown === "light" ? shown : readTheme(THEME_KEY);
+}
+
 /**
- * The theme shown, chosen as {@link THEME_SCRIPT} chooses it and set on the html element, with a
- * way to change it that saves the choice for the whole site. A browser that refuses storage with a
- * `DOMException` leaves the choice unsaved; any other error is a bug and is thrown. It reads
- * storage and the system's color scheme while it renders, so it runs in the browser only, and it
- * keeps the theme it starts with when the system's color scheme changes.
+ * The theme shown, set on the html element, with a way to change it that saves the choice for the
+ * whole site. It starts from the theme the html element already shows, as {@link THEME_SCRIPT} or
+ * an earlier choice set it, or else chooses as the script does. A browser that refuses storage
+ * with a `DOMException` leaves the choice unsaved, still shown; any other error is a bug and is
+ * thrown. It reads the page, storage and the system's color scheme while it renders, so it runs in
+ * the browser only, and it keeps the theme it starts with when the system's color scheme changes.
  */
 export function useTheme(): readonly [Theme, (theme: Theme) => void] {
-  const [theme, setTheme] = useState(() => readTheme(THEME_KEY));
+  const [theme, setTheme] = useState(shownTheme);
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
