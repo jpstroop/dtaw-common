@@ -487,6 +487,22 @@ button.dtaw-open-name:focus-visible {
   color: var(--muted);
 }
 
+.dtaw-save-status {
+  display: inline-grid;
+}
+
+.dtaw-save-line {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.dtaw-save-sizer {
+  visibility: hidden;
+  font-size: var(--text-sm);
+}
+
 .dtaw-file-picker {
   position: relative;
 }

@@ -39,6 +39,10 @@ function declarations(property: RegExp): ReadonlyArray<string> {
   );
 }
 
+function rule(selector: string): ReadonlyArray<readonly [string, string]> {
+  return rules().find((found) => found.selector === selector)?.declarations ?? [];
+}
+
 describe("the component styles", () => {
   it("are rules of plain declarations", () => {
     expect(rules().length).toBeGreaterThan(50);
@@ -87,6 +91,25 @@ describe("the component styles", () => {
     expect(
       viewport.filter((value) => !/^100v[wh]( - \d \* var\(--space-[1-9]\))?$/.test(value)),
     ).toEqual([]);
+  });
+
+  it("keep room for the widest save status, so the header keeps its height", () => {
+    expect(rule(".dtaw-save-status")).toContainEqual(["display", "inline-grid"]);
+    expect(rule(".dtaw-save-line")).toEqual(
+      expect.arrayContaining([
+        ["grid-area", "1 / 1"],
+        ["display", "flex"],
+        ["align-items", "center"],
+        ["gap", "var(--space-4)"],
+      ]),
+    );
+    expect(rule(".dtaw-save-line").map(([name]) => name)).not.toContain("flex-wrap");
+    expect(rule(".dtaw-save-sizer")).toEqual(
+      expect.arrayContaining([
+        ["visibility", "hidden"],
+        ["font-size", "var(--text-sm)"],
+      ]),
+    );
   });
 
   it("name every class with the dtaw- prefix", () => {
@@ -143,6 +166,9 @@ describe("the component styles", () => {
       ".dtaw-open-name",
       ".dtaw-unsaved-mark",
       ".dtaw-status",
+      ".dtaw-save-status",
+      ".dtaw-save-line",
+      ".dtaw-save-sizer",
       ".dtaw-file-input",
       ".dtaw-saved-list",
       ".dtaw-saved-item",

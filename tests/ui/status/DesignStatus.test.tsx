@@ -56,6 +56,53 @@ describe("DesignStatus", () => {
     expect(screen.queryByText("Saved")).toBeNull();
   });
 
+  it("keeps room for the widest status and mark, hidden from assistive technology", () => {
+    const { container } = render(
+      <DesignStatus storage={{ name: "Box", unsaved: false, status: "saved" }} />,
+    );
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("Saved");
+    expect(container.querySelectorAll(".dtaw-status")).toHaveLength(1);
+    expect(screen.queryByRole("img", { name: "Unsaved changes" })).toBeNull();
+    const line = status.parentElement;
+    expect(line?.className).toBe("dtaw-save-line");
+    const slot = line?.parentElement;
+    expect(slot?.className).toBe("dtaw-save-status");
+    expect(slot?.previousElementSibling?.textContent).toBe("Box");
+    const sizers = Array.from(slot?.children ?? []).slice(1);
+    expect(sizers.map((sizer) => sizer.className)).toEqual(
+      Array.from({ length: 3 }, () => "dtaw-save-line dtaw-save-sizer"),
+    );
+    expect(sizers.map((sizer) => sizer.getAttribute("aria-hidden"))).toEqual([
+      "true",
+      "true",
+      "true",
+    ]);
+    expect(sizers.map((sizer) => sizer.textContent)).toEqual(["•Saved", "•Saving…", "•Not saved"]);
+    for (const sizer of sizers) {
+      expect(sizer.firstElementChild?.className).toBe("dtaw-unsaved-mark");
+      expect(sizer.firstElementChild?.getAttribute("role")).toBeNull();
+    }
+  });
+
+  it("shows the unsaved mark on the status's line, so the two wrap together", () => {
+    render(<DesignStatus storage={{ name: "Box", unsaved: true, status: "notSaved" }} />);
+    const mark = screen.getByRole("img", { name: "Unsaved changes" });
+    expect(mark.parentElement?.className).toBe("dtaw-save-line");
+    expect(mark.parentElement).toBe(screen.getByRole("status").parentElement);
+    expect(mark.nextElementSibling).toBe(screen.getByRole("status"));
+  });
+
+  it("keeps no room for a status it leaves out", () => {
+    const { container } = render(
+      <DesignStatus storage={{ name: "Box", unsaved: true, status: "saved" }} showStatus={false} />,
+    );
+    expect(container.querySelector(".dtaw-save-status")).toBeNull();
+    expect(container.querySelector("[aria-hidden]")).toBeNull();
+    const mark = screen.getByRole("img", { name: "Unsaved changes" });
+    expect(mark.parentElement?.className).toBe("dtaw-open-design");
+  });
+
   it("shows what the app gives in place of the name", () => {
     render(<Status name={<button type="button">Rename me</button>} />);
     expect(screen.getByRole("button", { name: "Rename me" })).toBeTruthy();
