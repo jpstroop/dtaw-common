@@ -351,6 +351,35 @@
   gap: var(--space-4);
 }
 
+.dtaw-toolbar-phone {
+  align-items: stretch;
+}
+
+.dtaw-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.dtaw-toolbar-row .dtaw-open-design {
+  flex: 1 1 auto;
+}
+
+.dtaw-sheet-items {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.dtaw-sheet-items .dtaw-button {
+  justify-content: center;
+}
+
+.dtaw-sheet-items .dtaw-icon-button {
+  align-self: flex-start;
+}
+
 .dtaw-autosave {
   min-height: 36px;
   padding: 0 var(--space-2);

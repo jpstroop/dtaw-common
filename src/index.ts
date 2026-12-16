@@ -18,6 +18,9 @@ export type { UnsavedAnswer } from "./core/design/question";
 export type { UnsavedQuestion } from "./core/design/question";
 
 export { Toolbar } from "./ui/toolbar/Toolbar";
+export type { PhoneItems } from "./ui/toolbar/PhoneToolbar";
+export { usePhoneScreen } from "./ui/screen/usePhoneScreen";
+export { PHONE_SCREEN } from "./ui/screen/usePhoneScreen";
 export { DesignStatus } from "./ui/status/DesignStatus";
 export { MessageBar } from "./ui/status/MessageBar";
 export type { StatusMessage } from "./ui/status/MessageBar";
