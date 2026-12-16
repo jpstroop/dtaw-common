@@ -12,7 +12,10 @@ import type { FileActions } from "./fileActions";
 
 /** What an app adds to the toolbar on a phone's screen. */
 export interface PhoneItems {
-  /** Takes the place of the open design's plain name in the row, as `DesignStatus`'s `name`. */
+  /**
+   * Takes the place of the open design's plain name in the row, as `DesignStatus`'s `name`, with the
+   * name's text in a `dtaw-open-name-text` span so it can be cut short to fit.
+   */
   readonly phoneName?: ReactNode | undefined;
   /** The app's own buttons, in the row between Save and Menu. */
   readonly phoneRow?: ReactNode | undefined;
@@ -87,23 +90,25 @@ export function PhoneToolbar({
     setMenu(false);
   };
   return (
-    <div className="dtaw-toolbar-row">
-      {storage.ready && <DesignStatus storage={storage} name={phoneName} showStatus={false} />}
-      <Button {...actions.save} />
-      {phoneRow}
-      <button
-        type="button"
-        className="dtaw-button"
-        aria-haspopup="dialog"
-        onClick={() => {
-          setMenu(true);
-        }}
-      >
-        Menu
-      </button>
+    <>
+      <div className="dtaw-toolbar-row">
+        {storage.ready && <DesignStatus storage={storage} name={phoneName} showStatus={false} />}
+        <Button {...actions.save} />
+        {phoneRow}
+        <button
+          type="button"
+          className="dtaw-button"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setMenu(true);
+          }}
+        >
+          Menu
+        </button>
+      </div>
       {menu && (
         <MenuSheet storage={storage} actions={actions} phoneMenu={phoneMenu} close={close} />
       )}
-    </div>
+    </>
   );
 }

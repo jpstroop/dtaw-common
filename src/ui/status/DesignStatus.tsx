@@ -11,7 +11,8 @@ const STATUS: Readonly<Record<SaveStatus, string>> = {
 
 /**
  * The open design's name, with a mark while it has unsaved changes, and whether it is saved.
- * `name` takes the place of the name's text, such as a button that renames the design when clicked.
+ * `name` takes the place of the name, such as a button that renames the design when clicked, with the
+ * name's text in a `dtaw-open-name-text` span so it can be cut short to fit.
  * `showStatus` false leaves out whether it is saved.
  */
 export function DesignStatus({
@@ -25,7 +26,11 @@ export function DesignStatus({
 }): JSX.Element {
   return (
     <p className="dtaw-open-design">
-      {name ?? <span className="dtaw-open-name">{storage.name}</span>}
+      {name ?? (
+        <span className="dtaw-open-name">
+          <span className="dtaw-open-name-text">{storage.name}</span>
+        </span>
+      )}
       {storage.unsaved && (
         <span className="dtaw-unsaved-mark" role="img" aria-label="Unsaved changes">
           •

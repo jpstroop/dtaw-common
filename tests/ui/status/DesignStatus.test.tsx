@@ -33,7 +33,11 @@ describe("DesignStatus", () => {
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe("Not saved");
     });
-    expect(screen.getByText("Untitled")).toBeTruthy();
+    const text = screen.getByText("Untitled");
+    expect([text.className, text.parentElement?.className]).toEqual([
+      "dtaw-open-name-text",
+      "dtaw-open-name",
+    ]);
     expect(screen.queryByRole("img", { name: "Unsaved changes" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Grow" }));
     expect(screen.getByRole("img", { name: "Unsaved changes" }).textContent).toBe("•");

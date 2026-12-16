@@ -112,7 +112,9 @@ describe("PhoneToolbar", () => {
     const design = status.parentElement;
     expect(design?.className).toBe("dtaw-open-design");
     expect(design?.previousElementSibling?.className).toBe("dtaw-dialog-head");
-    expect(within(design ?? sheet).getByText("Untitled").className).toBe("dtaw-open-name");
+    expect(within(design ?? sheet).getByText("Untitled").className).toBe("dtaw-open-name-text");
+    expect(sheet.closest(".dtaw-toolbar-row")).toBeNull();
+    expect(sheet.previousElementSibling?.className).toBe("dtaw-toolbar-row");
     expect(within(design ?? sheet).getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
   });
 
