@@ -7,18 +7,21 @@ function showModal(dialog: HTMLDialogElement | null): void {
 }
 
 /**
- * A modal dialog, open while it is rendered, titled by a heading in its head above its body. Escape
- * calls `onCancel`, so whoever renders it decides when it closes.
+ * A modal dialog, open while it is rendered, titled by a heading in its head above its body, with
+ * any `head` beside the heading, such as a Close button. Escape calls `onCancel`, so whoever renders
+ * it decides when it closes.
  */
 export function Modal({
   className,
   title,
+  head,
   onCancel,
   children,
 }: {
   /** A class name for this kind of dialog, beside `dtaw-dialog`. */
   readonly className: string;
   readonly title: string;
+  readonly head?: ReactNode | undefined;
   readonly onCancel: () => void;
   readonly children: ReactNode;
 }): JSX.Element {
@@ -38,6 +41,7 @@ export function Modal({
           <h2 id={titleId} className="dtaw-dialog-title">
             {title}
           </h2>
+          {head}
         </div>
         {children}
       </div>

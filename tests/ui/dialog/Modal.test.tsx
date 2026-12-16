@@ -23,6 +23,7 @@ describe("Modal", () => {
     const body = heading.parentElement?.parentElement;
     expect([body?.className, body?.parentElement]).toEqual(["dtaw-dialog-body", dialog]);
     expect(screen.getByText("Inside").parentElement).toBe(body);
+    expect(heading.parentElement?.children).toHaveLength(1);
     rerender(
       <Modal className="dtaw-test" title="Things" onCancel={vi.fn<() => void>()}>
         <p>Inside again</p>
@@ -31,6 +32,21 @@ describe("Modal", () => {
     expect(dialog.open).toBe(true);
     unmount();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("puts its head beside the heading", () => {
+    render(
+      <Modal
+        className="dtaw-test"
+        title="Things"
+        head={<button type="button">Close</button>}
+        onCancel={vi.fn<() => void>()}
+      >
+        <p>Inside</p>
+      </Modal>,
+    );
+    const heading = screen.getByRole("heading", { name: "Things" });
+    expect(screen.getByRole("button", { name: "Close" }).previousElementSibling).toBe(heading);
   });
 
   it("leaves closing on Escape to whoever renders it", () => {
