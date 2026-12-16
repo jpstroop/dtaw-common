@@ -9,10 +9,25 @@ const STATUS: Readonly<Record<SaveStatus, string>> = {
   notSaved: "Not saved",
 };
 
+const LABELS = Object.values(STATUS);
+
+const MARK = "•";
+
+function UnsavedMark(): JSX.Element {
+  return (
+    <span className="dtaw-unsaved-mark" role="img" aria-label="Unsaved changes">
+      {MARK}
+    </span>
+  );
+}
+
 /**
  * The open design's name, with a mark while it has unsaved changes, and whether it is saved.
  * `name` takes the place of the name's text, such as a button that renames the design when clicked.
  * `showStatus` false leaves out whether it is saved.
+ *
+ * The mark and the status share a line that keeps room for the widest of them, so the layout around
+ * it stays put as the status changes.
  */
 export function DesignStatus({
   storage,
@@ -26,15 +41,23 @@ export function DesignStatus({
   return (
     <p className="dtaw-open-design">
       {name ?? <span className="dtaw-open-name">{storage.name}</span>}
-      {storage.unsaved && (
-        <span className="dtaw-unsaved-mark" role="img" aria-label="Unsaved changes">
-          •
+      {showStatus ? (
+        <span className="dtaw-save-status">
+          <span className="dtaw-save-line">
+            {storage.unsaved && <UnsavedMark />}
+            <span className="dtaw-status" role="status">
+              {STATUS[storage.status]}
+            </span>
+          </span>
+          {LABELS.map((label) => (
+            <span key={label} className="dtaw-save-line dtaw-save-sizer" aria-hidden="true">
+              <span className="dtaw-unsaved-mark">{MARK}</span>
+              {label}
+            </span>
+          ))}
         </span>
-      )}
-      {showStatus && (
-        <span className="dtaw-status" role="status">
-          {STATUS[storage.status]}
-        </span>
+      ) : (
+        storage.unsaved && <UnsavedMark />
       )}
     </p>
   );

@@ -109,8 +109,8 @@ describe("PhoneToolbar", () => {
     const sheet = await menu();
     const status = within(sheet).getByRole("status");
     expect(status.textContent).toBe("Not saved");
-    const design = status.parentElement;
-    expect(design?.className).toBe("dtaw-open-design");
+    const design = status.closest<HTMLElement>(".dtaw-open-design");
+    expect(design?.parentElement).toBe(sheet.querySelector(".dtaw-dialog-body"));
     expect(design?.previousElementSibling?.className).toBe("dtaw-dialog-head");
     expect(within(design ?? sheet).getByText("Untitled").className).toBe("dtaw-open-name");
     expect(sheet.closest(".dtaw-toolbar-row")).toBeNull();
