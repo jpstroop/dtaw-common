@@ -1,14 +1,21 @@
+import type { JSX } from "react";
+import type { ReactNode } from "react";
+import { act } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
+import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Toolbar } from "../../../src/ui/toolbar/Toolbar";
 import { pageStorage } from "../../support/pageStorage";
+import { screenSize } from "../../support/screenSize";
 import { TestToolbar } from "../../support/TestToolbar";
+import { useTestApp } from "../../support/useTestApp";
 
 function button(name: string): HTMLButtonElement {
   return screen.getByRole<HTMLButtonElement>("button", { name });
@@ -222,5 +229,125 @@ describe("Toolbar", () => {
     click("New");
     await named("New design", "Box", "Create");
     expect((await screen.findByRole("alert")).textContent).toMatch(/blocks storage/);
+  });
+});
+
+function PhoneApp({
+  phoneMenu,
+}: {
+  readonly phoneMenu?: ((close: () => void) => ReactNode) | undefined;
+}): JSX.Element {
+  const { document, setDocument, storage } = useTestApp();
+  return (
+    <Toolbar
+      storage={storage}
+      phoneName={<b>{storage.name}</b>}
+      phoneRow={
+        <button
+          type="button"
+          onClick={() => {
+            setDocument({ size: document.size + 1 });
+          }}
+        >
+          Grow
+        </button>
+      }
+      phoneMenu={phoneMenu}
+    />
+  );
+}
+
+async function onPhone(phoneMenu?: (close: () => void) => ReactNode): Promise<void> {
+  screenSize.setPhone(true);
+  render(<PhoneApp phoneMenu={phoneMenu} />);
+  await waitFor(() => {
+    expect(screen.getByText("Untitled").tagName).toBe("B");
+  });
+}
+
+async function menu(): Promise<HTMLElement> {
+  click("Menu");
+  return screen.findByRole("dialog", { name: "Menu" });
+}
+
+function names(holder: HTMLElement): ReadonlyArray<string | null> {
+  return within(holder)
+    .getAllByRole("button")
+    .map((each) => each.getAttribute("aria-label") ?? each.textContent);
+}
+
+async function closed(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+  });
+}
+
+describe("Toolbar on a wide screen", () => {
+  it("leaves out the items for a phone's screen", async () => {
+    render(<TestToolbar />);
+    await opened("Untitled");
+    const toolbar = button("New").closest(".dtaw-toolbar");
+    expect(toolbar?.className).toBe("dtaw-toolbar");
+    expect(toolbar?.firstElementChild?.className).toBe("dtaw-toolbar-buttons");
+    expect(names(toolbar instanceof HTMLElement ? toolbar : document.body)).toEqual([
+      "New",
+      "Open",
+      "Save",
+      "Save as",
+      "Rename",
+      "Delete",
+    ]);
+    expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
+  });
+
+  it("ignores the items for a phone's screen", async () => {
+    render(<PhoneApp phoneMenu={() => <button type="button">Print</button>} />);
+    await screen.findByRole("checkbox", { name: "Autosave" });
+    expect(screen.queryByText("Untitled")).toBeNull();
+    expect(["Grow", "Print", "Menu"].map((name) => screen.queryByRole("button", { name }))).toEqual(
+      [null, null, null],
+    );
+  });
+});
+
+describe("Toolbar on a phone's screen", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-theme");
+  });
+
+  it("folds the file actions into a menu, which closes for the dialog an action asks with", async () => {
+    await onPhone();
+    const toolbar = button("Menu").closest(".dtaw-toolbar");
+    expect(toolbar?.className).toBe("dtaw-toolbar dtaw-toolbar-phone");
+    expect(screen.queryByRole("button", { name: "New" })).toBeNull();
+    fireEvent.click(within(await menu()).getByRole("button", { name: "New" }));
+    await named("New design", "Box", "Create");
+    await closed();
+    await opened("Box");
+    fireEvent.click(within(await menu()).getByRole("button", { name: "Rename" }));
+    await named("Rename design", "Chest", "Rename");
+    await opened("Chest");
+    fireEvent.click(within(await menu()).getByRole("button", { name: "Delete" }));
+    await closed();
+    await choose("Delete design", "Delete");
+    await opened("Untitled");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps a dialog open as the screen widens and narrows again", async () => {
+    await onPhone();
+    fireEvent.click(within(await menu()).getByRole("button", { name: "New" }));
+    await screen.findByRole("dialog", { name: "New design" });
+    act(() => {
+      screenSize.setPhone(false);
+    });
+    expect(screen.getByRole("dialog", { name: "New design" })).toBeTruthy();
+    expect(button("Open")).toBeTruthy();
+    act(() => {
+      screenSize.setPhone(true);
+    });
+    await named("New design", "Box", "Create");
+    await opened("Box");
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
 });

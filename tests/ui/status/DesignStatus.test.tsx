@@ -33,7 +33,7 @@ describe("DesignStatus", () => {
     await waitFor(() => {
       expect(screen.getByRole("status").textContent).toBe("Not saved");
     });
-    expect(screen.getByText("Untitled")).toBeTruthy();
+    expect(screen.getByText("Untitled").className).toBe("dtaw-open-name");
     expect(screen.queryByRole("img", { name: "Unsaved changes" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Grow" }));
     expect(screen.getByRole("img", { name: "Unsaved changes" }).textContent).toBe("•");
@@ -44,6 +44,16 @@ describe("DesignStatus", () => {
     expect(screen.getByText("Box")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Saving…");
+  });
+
+  it("leaves out whether it is saved when asked", () => {
+    render(
+      <DesignStatus storage={{ name: "Box", unsaved: true, status: "saved" }} showStatus={false} />,
+    );
+    expect(screen.getByText("Box")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("Saved")).toBeNull();
   });
 
   it("shows what the app gives in place of the name", () => {

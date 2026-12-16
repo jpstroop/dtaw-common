@@ -15,6 +15,7 @@ It is shared by the [dovetail designer](https://github.com/jpstroop/dovetail_des
 - The Open dialog lists the saved designs to open, download or delete one. Download saves a design as a file of its own, named after it, to keep or share.
 - Back up saves every design in one file; Restore adds a backup's designs, skipping those already saved.
 - Every storage call is asynchronous and can fail with a message for the user, so other storage can be added behind the same interface.
+- On a phone's screen, 600 px wide or less, the toolbar folds into one row: the design's name, Save and a Menu button, which opens a sheet with whether the design is saved, the other file actions, Autosave and the theme switch. An app can add its own buttons to the row and its own items to the sheet.
 - Exported files go through a file target. The one included downloads them.
 - The components are styled by `components.css`, with class names starting `dtaw-` that a tool can use for its own parts too. Dialogs use the browser's `<dialog>`.
 
@@ -30,7 +31,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 
 ## Entry points
 
-- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch and the message bar.
+- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch, the message bar, and `usePhoneScreen` for a phone's screen.
 - `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONValue`, `isJSONObject`, `isJSONArray` and `asJSONValue`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing and type sizes, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
@@ -72,9 +73,34 @@ export function App() {
 }
 ```
 
-`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a button that renames the design when clicked. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"notSaved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
+`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a button that renames the design when clicked. `showStatus={false}` leaves out whether it is saved. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"notSaved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
 
 New asks about unsaved changes, then for a name, and opens the app's defaults under it, or its `blank` document when it gives one, such as an empty drawing where the app opens with a sample. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`, which resolves to whether it created the design: false when the user cancels at a name that's taken, or when it can't be saved, so the app can keep its own work. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on. The toolbar shows the dialogs for the questions these ask; an app that asks them without a toolbar on the page renders `<QuestionDialog storage={storage} />` instead.
+
+On a phone's screen, which `PHONE_SCREEN` (`"(max-width: 600px)"`) matches, the toolbar shows one row instead of its buttons: the open design's name with its unsaved mark, Save, and Menu. The row fills the width of its header, and the name stays on one line, cut short with an ellipsis when it doesn't fit. On a screen under 360 px wide the name takes a line of its own above the buttons. The row's buttons are 44 px tall, and so are the sheet's buttons and Autosave. Menu opens a full-screen sheet with the design's whole name and whether it is saved under its title, then New, Open, Save as, Rename, Delete, Autosave and the theme switch; choosing a file action closes it. Three props, ignored on wider screens, let an app add its own parts:
+
+- `phoneName` takes the place of the plain name in the row, as `DesignStatus`'s `name` does. A `dtaw-open-name` there is cut short with an ellipsis, keeping an icon at its end, such as a rename pencil, in view; a `dtaw-input` in its place, such as the field for a new name, takes the room the buttons leave.
+- `phoneRow` holds the app's own buttons, such as Undo and Redo, between Save and Menu.
+- `phoneMenu` is a function given a way to close the sheet, returning the app's own items for it, such as Help, after Autosave.
+
+`usePhoneScreen()` is true while the screen matches `PHONE_SCREEN`, so an app can leave out what the toolbar shows there instead, such as its own `DesignStatus`, Help and theme switch:
+
+```tsx
+const phone = usePhoneScreen();
+return (
+  <header className="dtaw-header">
+    <div className="dtaw-header-title">
+      <h1>Box Designer</h1>
+      {!phone && <DesignStatus storage={storage} />}
+    </div>
+    <div className="dtaw-header-actions">
+      <Toolbar storage={storage} phoneRow={<UndoButtons />} phoneMenu={() => <Help />} />
+      {!phone && <Help />}
+      {!phone && <ThemeSwitch />}
+    </div>
+  </header>
+);
+```
 
 ## Theme and tokens
 
@@ -96,7 +122,7 @@ The theme chosen is kept for the whole site, in the browser's local storage. Put
 </head>
 ```
 
-`<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. It reads the saved theme and the system's while it renders, so render it in the browser only, for example with Astro's `client:only="react"`; rendered on a server, it throws. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message. Only a new message starts the six seconds again, so `onDismiss` need not keep the same identity between renders.
+`<ThemeSwitch />` is an icon button that switches between the two themes and saves the choice. It starts from the theme the page shows, as the script or an earlier choice set it, so a choice the browser wouldn't save still holds when the switch is shown again. It reads the page, the saved theme and the system's while it renders, so render it in the browser only, for example with Astro's `client:only="react"`; rendered on a server, it throws. `<MessageBar message={message} onDismiss={clear} />` shows a `{ text, error }` message at the top of the page: one that isn't an error goes after six seconds, and an error stays until Dismiss. Either way it calls `onDismiss`, where the app clears the message. Only a new message starts the six seconds again, so `onDismiss` need not keep the same identity between renders.
 
 ## Component styles
 
@@ -114,7 +140,7 @@ import "dtaw-common/components.css";
 - Form fields: `dtaw-field` stacks a `dtaw-label`, the control, a `dtaw-hint` and a `dtaw-problem`; `dtaw-field-row` puts a label, a slider and its value in three columns, with a hint or problem under them. `dtaw-input` is a text field or select, outlined in red with `aria-invalid="true"`. `dtaw-check` is a label around a checkbox.
 - Dialogs: a `<dialog class="dtaw-dialog">` holds a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button; `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
 - The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok`, `dtaw-level-warn` or `dtaw-level-err`.
-- Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; `dtaw-open-design`, with `dtaw-open-name` (also for a button that renames the design, given as `DesignStatus`'s `name`), `dtaw-unsaved-mark` and `dtaw-status`; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
+- Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; on a phone's screen `dtaw-toolbar-phone`, with a `dtaw-toolbar-row`, and the menu, a `dtaw-sheet` dialog holding `dtaw-sheet-items`; `dtaw-open-design`, with `dtaw-open-name` (also for a button that renames the design, given as `DesignStatus`'s `name`), `dtaw-unsaved-mark` and `dtaw-status`; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
 
 ## Development
 
