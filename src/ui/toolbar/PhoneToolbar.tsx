@@ -13,8 +13,9 @@ import type { FileActions } from "./fileActions";
 /** What an app adds to the toolbar on a phone's screen. */
 export interface PhoneItems {
   /**
-   * Takes the place of the open design's plain name in the row, as `DesignStatus`'s `name`, with the
-   * name's text in a `dtaw-open-name-text` span so it can be cut short to fit.
+   * Takes the place of the open design's plain name in the row, as `DesignStatus`'s `name`: a
+   * `dtaw-open-name` is cut short to fit, keeping a trailing `dtaw-icon` in view, and a `dtaw-input`
+   * takes the room the buttons leave.
    */
   readonly phoneName?: ReactNode | undefined;
   /** The app's own buttons, in the row between Save and Menu. */
@@ -73,7 +74,8 @@ function MenuSheet({
  * The toolbar on a phone's screen: one row with the open design's name, cut short to fit, and its
  * unsaved mark, Save, the app's own buttons and Menu, which opens a sheet with the open design's
  * whole name and whether it is saved, the other file actions, Autosave, the app's own items and the
- * theme switch. Choosing a file action closes the sheet.
+ * theme switch. Choosing a file action closes the sheet. Under 360 px wide the name takes a line of
+ * its own above the buttons.
  */
 export function PhoneToolbar({
   storage,
