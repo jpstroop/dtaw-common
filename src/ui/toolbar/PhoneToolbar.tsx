@@ -53,6 +53,7 @@ function MenuSheet({
       head={<Button label="Close" onClick={close} />}
       onCancel={close}
     >
+      {storage.ready && <DesignStatus storage={storage} />}
       <div className="dtaw-sheet-items">
         {[create, open, saveAs, rename, remove].map((action) => (
           <Button key={action.label} {...closing(close, action)} />
@@ -66,9 +67,10 @@ function MenuSheet({
 }
 
 /**
- * The toolbar on a phone's screen: one row with the open design's name and whether it is saved,
- * Save, the app's own buttons and Menu, which opens a sheet with the other file actions, Autosave,
- * the app's own items and the theme switch. Choosing a file action closes the sheet.
+ * The toolbar on a phone's screen: one row with the open design's name, cut short to fit, and its
+ * unsaved mark, Save, the app's own buttons and Menu, which opens a sheet with the open design's
+ * whole name and whether it is saved, the other file actions, Autosave, the app's own items and the
+ * theme switch. Choosing a file action closes the sheet.
  */
 export function PhoneToolbar({
   storage,
@@ -86,7 +88,7 @@ export function PhoneToolbar({
   };
   return (
     <div className="dtaw-toolbar-row">
-      {storage.ready && <DesignStatus storage={storage} name={phoneName} />}
+      {storage.ready && <DesignStatus storage={storage} name={phoneName} showStatus={false} />}
       <Button {...actions.save} />
       {phoneRow}
       <button

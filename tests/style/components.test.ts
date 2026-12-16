@@ -131,6 +131,8 @@ describe("the component styles", () => {
       ".dtaw-toolbar-buttons",
       ".dtaw-toolbar-phone",
       ".dtaw-toolbar-row",
+      ".dtaw-toolbar-row .dtaw-open-name",
+      ".dtaw-toolbar-row .dtaw-button",
       ".dtaw-sheet-items",
       ".dtaw-autosave",
       ".dtaw-open-design",

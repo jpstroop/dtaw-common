@@ -358,11 +358,31 @@
 .dtaw-toolbar-row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .dtaw-toolbar-row .dtaw-open-design {
   flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.dtaw-toolbar-row .dtaw-open-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.dtaw-toolbar-row .dtaw-button,
+.dtaw-sheet .dtaw-button {
+  min-height: 44px;
+}
+
+.dtaw-toolbar-row .dtaw-button {
+  padding: 0 var(--space-4);
 }
 
 .dtaw-sheet-items {

@@ -23,8 +23,9 @@ import { PhoneToolbar } from "./PhoneToolbar";
  * app that starts new designs its own way and then calls `storage.create`.
  *
  * On a phone's screen, as {@link usePhoneScreen} tells, it shows one row instead: the open design's
- * name and whether it is saved, Save, the app's `phoneRow` buttons and Menu, which opens a sheet
- * with the other file actions, Autosave, the app's `phoneMenu` items and the theme switch.
+ * name and its unsaved mark, Save, the app's `phoneRow` buttons and Menu, which opens a sheet with
+ * whether the design is saved, the other file actions, Autosave, the app's `phoneMenu` items and the
+ * theme switch.
  */
 export function Toolbar({
   storage,

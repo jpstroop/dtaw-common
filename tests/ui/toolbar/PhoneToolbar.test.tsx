@@ -79,13 +79,14 @@ afterEach(() => {
 });
 
 describe("PhoneToolbar", () => {
-  it("shows one row: the name, whether it is saved, Save, the app's buttons and Menu", async () => {
+  it("shows one row: the name and its unsaved mark, Save, the app's buttons and Menu", async () => {
     await shown();
     const row = button("Menu").parentElement;
     expect(row?.className).toBe("dtaw-toolbar-row");
     expect(names(row ?? document.body)).toEqual(["Save", "Grow", "Menu"]);
     expect(button("Menu").getAttribute("aria-haspopup")).toBe("dialog");
-    expect(screen.getByRole("status").textContent).toBe("Not saved");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("Not saved")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /mode$/ })).toBeNull();
     expect(button("Save").disabled).toBe(true);
@@ -94,10 +95,25 @@ describe("PhoneToolbar", () => {
     expect(button("Save").disabled).toBe(false);
   });
 
-  it("shows no name until the storage is ready", () => {
+  it("shows no name until the storage is ready, in the row or the menu", () => {
     render(<Phone />);
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(button("Menu")).toBeTruthy();
+    expect(screen.queryByText("Untitled")).toBeNull();
+    fireEvent.click(button("Menu"));
+    const sheet = screen.getByRole("dialog", { name: "Menu" });
+    expect(within(sheet).queryByRole("status")).toBeNull();
+  });
+
+  it("shows the whole name and whether it is saved under the menu's title", async () => {
+    await shown();
+    fireEvent.click(button("Grow"));
+    const sheet = await menu();
+    const status = within(sheet).getByRole("status");
+    expect(status.textContent).toBe("Not saved");
+    const design = status.parentElement;
+    expect(design?.className).toBe("dtaw-open-design");
+    expect(design?.previousElementSibling?.className).toBe("dtaw-dialog-head");
+    expect(within(design ?? sheet).getByText("Untitled").className).toBe("dtaw-open-name");
+    expect(within(design ?? sheet).getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
   });
 
   it("opens a menu with the other file actions, Autosave, the app's items and the theme", async () => {

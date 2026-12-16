@@ -46,6 +46,16 @@ describe("DesignStatus", () => {
     expect(screen.getByRole("status").textContent).toBe("Saving…");
   });
 
+  it("leaves out whether it is saved when asked", () => {
+    render(
+      <DesignStatus storage={{ name: "Box", unsaved: true, status: "saved" }} showStatus={false} />,
+    );
+    expect(screen.getByText("Box")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("Saved")).toBeNull();
+  });
+
   it("shows what the app gives in place of the name", () => {
     render(<Status name={<button type="button">Rename me</button>} />);
     expect(screen.getByRole("button", { name: "Rename me" })).toBeTruthy();
