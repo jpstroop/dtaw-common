@@ -153,6 +153,7 @@ npm run gates
 
 - `npm test`: the tests.
 - `npm run gates`: formatting, lint, type check, and the tests with 100% coverage.
+- `npm run e2e`: checks of the header's layout in Chrome, WebKit and Firefox (install Chrome, and run `npx playwright install webkit firefox` once first). Above 600 px the header must match the latest release tag's, so the clone needs its tags, and a deliberate change there fails until it's released.
 - `npm run build:lib`: the package in `lib/`.
 
 ## License
