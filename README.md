@@ -79,7 +79,7 @@ New asks about unsaved changes, then for a name, and opens the app's defaults un
 
 On a phone's screen, which `PHONE_SCREEN` (`"(max-width: 600px)"`) matches, the toolbar shows one row instead of its buttons: the open design's name with its unsaved mark, Save, and Menu. The row fills the width of its header, and the name stays on one line, cut short with an ellipsis when it doesn't fit. On a screen under 360 px wide the name takes a line of its own above the buttons. The row's buttons are 44 px tall, and so are the sheet's buttons and Autosave. Menu opens a full-screen sheet with the design's whole name and whether it is saved under its title, then New, Open, Save as, Rename, Delete, Autosave and the theme switch; choosing a file action closes it. Three props, ignored on wider screens, let an app add its own parts:
 
-- `phoneName` takes the place of the plain name in the row, as `DesignStatus`'s `name` does. A `dtaw-open-name` there is cut short with an ellipsis, keeping an icon at its end, such as a rename pencil, in view; a `dtaw-input` in its place, such as the field for a new name, takes the room the buttons leave.
+- `phoneName` takes the place of the plain name in the row, as `DesignStatus`'s `name` does. A `dtaw-open-name` there is cut short with an ellipsis, keeping an icon at its end, such as a rename pencil, in view; a `dtaw-input` in its place, such as the field for a new name, takes the room the buttons leave. A `dtaw-open-name` button and a `dtaw-input` are at least 44 px tall and wide.
 - `phoneRow` holds the app's own buttons, such as Undo and Redo, between Save and Menu.
 - `phoneMenu` is a function given a way to close the sheet, returning the app's own items for it, such as Help, after Autosave.
 
