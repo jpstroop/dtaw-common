@@ -32,7 +32,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 ## Entry points
 
 - `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch, the message bar, and `usePhoneScreen` for a phone's screen.
-- `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONValue`, `isJSONObject`, `isJSONArray` and `asJSONValue`.
+- `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONValue`, `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing and type sizes, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
 
