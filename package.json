@@ -32,6 +32,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "gates": "npm run format:check && npm run lint && npm run typecheck && npm run coverage",
+    "e2e": "playwright test",
+    "e2e:build": "vite build --config vite.e2e.config.ts --mode current && vite build --config vite.e2e.config.ts --mode previous",
     "prepare": "npm run build:lib"
   },
   "peerDependencies": {
@@ -40,6 +42,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",

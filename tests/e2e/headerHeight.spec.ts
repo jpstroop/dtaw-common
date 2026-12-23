@@ -1,0 +1,53 @@
+import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "@playwright/test";
+import { LETTER_SPACING } from "./headerPage";
+import { LONG_NAME } from "./headerPage";
+import { openHeader } from "./headerPage";
+import { PHONE_WIDTHS } from "./headerPage";
+import { SAVE_STATES } from "./headerPage";
+import { setWidth } from "./headerPage";
+import { WIDE_WIDTHS } from "./headerPage";
+
+/**
+ * Letter spacings, in hundredths of an em, from the page's own font to one wider than Verdana. A
+ * name that wraps does so at a different width in each font, so the sweep finds a change in height
+ * whatever fonts the system has.
+ */
+const SPACINGS = Array.from({ length: 61 }, (_, step) => step / 2);
+
+/** Names from one that fits the title's line to one that never does. */
+const NAMES = ["Walnut chest", "Walnut chest with a sliding till", LONG_NAME] as const;
+
+/** The header's height at each of {@link SPACINGS}. */
+function heights(page: Page): Promise<ReadonlyArray<number>> {
+  return page.evaluate(
+    ({ property, spacings }) => {
+      const header = document.querySelector("header");
+      if (header === null) throw new Error("The page has no header.");
+      return spacings.map((spacing) => {
+        document.body.style.setProperty(property, `${spacing / 100}em`);
+        return header.getBoundingClientRect().height;
+      });
+    },
+    { property: LETTER_SPACING, spacings: SPACINGS },
+  );
+}
+
+for (const width of [...PHONE_WIDTHS, ...WIDE_WIDTHS]) {
+  test(`the header keeps its height as the save status changes at ${width} px`, async ({
+    page,
+  }) => {
+    await setWidth(page, width);
+    const [saved, ...others] = SAVE_STATES;
+    for (const name of NAMES) {
+      await openHeader(page, { name, ...saved });
+      const steady = await heights(page);
+      for (const state of others) {
+        await openHeader(page, { name, ...state });
+        const shown = `"${name}", ${state.status}, ${state.unsaved ? "marked" : "plain"}`;
+        expect(await heights(page), shown).toEqual(steady);
+      }
+    }
+  });
+}

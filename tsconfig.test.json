@@ -2,7 +2,15 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "allowJs": true,
-    "types": ["node"]
+    "types": ["node", "vite/client"],
+    "paths": { "dtaw-common": ["./src/index.ts"] }
   },
-  "include": ["tests", "eslint.config.js", "vite.config.ts", "vite.lib.config.ts"]
+  "include": [
+    "tests",
+    "eslint.config.js",
+    "vite.config.ts",
+    "vite.lib.config.ts",
+    "vite.e2e.config.ts",
+    "playwright.config.ts"
+  ]
 }
