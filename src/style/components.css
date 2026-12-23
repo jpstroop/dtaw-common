@@ -481,10 +481,17 @@ button.dtaw-open-name:focus-visible {
   display: contents;
 }
 
+.dtaw-header-title:has(> .dtaw-open-design > .dtaw-name-place > .dtaw-input),
+.dtaw-header-title > .dtaw-open-design:has(> .dtaw-name-place > .dtaw-input) {
+  flex-grow: 1;
+}
+
 .dtaw-name-place:has(> .dtaw-input) {
   display: flex;
+  flex-grow: 1;
   position: relative;
-  min-width: 0;
+  min-width: fit-content;
+  max-width: min(18rem, 100%);
 }
 
 .dtaw-name-place > .dtaw-input {

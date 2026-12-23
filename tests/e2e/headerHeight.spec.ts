@@ -28,6 +28,12 @@ const NAMES = ["Walnut chest", "Walnut chest with a sliding till", LONG_NAME] as
  */
 const RENAMING_WIDTHS = [601, 620, 768, 900, 1024, 1280, 1600] as const;
 
+/** The field's width where there is room, in CSS pixels: 18rem. */
+const FIELD_WIDTH = 288;
+
+/** How far apart two edges in the same place can be measured, in CSS pixels. */
+const TOLERANCE = 0.1;
+
 /** The header's height at each of {@link SPACINGS}. */
 function heights(page: Page): Promise<ReadonlyArray<number>> {
   return page.evaluate(
@@ -43,31 +49,107 @@ function heights(page: Page): Promise<ReadonlyArray<number>> {
   );
 }
 
-/**
- * The edges of the header, the open design's name or its field, and everything around it, at each
- * of {@link SPACINGS}.
- */
-function layouts(page: Page): Promise<ReadonlyArray<ReadonlyArray<string>>> {
+/** Where an element is, in CSS pixels. */
+interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where everything in the header is. */
+interface Layout {
+  /** The open design's name, or the field in its place. */
+  readonly name: Box;
+  /** The save status's room, then its text. */
+  readonly status: ReadonlyArray<Box>;
+  /** The header itself, the page's title, and the actions with everything in them. */
+  readonly still: ReadonlyArray<Box>;
+  /** How far right the name and the save status can reach. */
+  readonly limit: number;
+}
+
+/** The header's layout at each of {@link SPACINGS}. */
+function layouts(page: Page): Promise<ReadonlyArray<Layout>> {
   return page.evaluate(
     ({ property, spacings }) => {
-      const around = Array.from(
-        document.querySelectorAll(
-          "header, h1, .dtaw-save-status, .dtaw-status, .dtaw-header-actions, .dtaw-header-actions *",
-        ),
-      );
-      const name = document.querySelector("button.dtaw-open-name, header .dtaw-input");
-      if (name === null) throw new Error("The header has no name.");
+      const find = (selector: string): Element => {
+        const found = document.querySelector(selector);
+        if (found === null) throw new Error(`The page has no ${selector}.`);
+        return found;
+      };
+      const box = (el: Element): Box => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return { left, top, width, height };
+      };
+      const header = find("header");
+      const title = find(".dtaw-header-title");
+      const actions = find(".dtaw-header-actions");
+      const name = find("button.dtaw-open-name, header .dtaw-input");
+      const status = [find(".dtaw-save-status"), find(".dtaw-status")];
+      const still = [header, find("h1"), actions, ...actions.querySelectorAll("*")];
+      const gap = parseFloat(getComputedStyle(header).columnGap);
       return spacings.map((spacing) => {
         document.body.style.setProperty(property, `${spacing / 100}em`);
-        return [name, ...around].map((el, index) => {
-          const { left, top, width, height } = el.getBoundingClientRect();
-          const box = [left, top, width, height].map((edge) => edge.toFixed(1)).join(" ");
-          return `${index === 0 ? "name" : `${el.tagName} ${el.getAttribute("class") ?? ""}`}: ${box}`;
-        });
+        const beside = box(actions).top < title.getBoundingClientRect().bottom;
+        return {
+          name: box(name),
+          status: status.map(box),
+          still: still.map(box),
+          limit: beside ? box(actions).left - gap : header.getBoundingClientRect().right,
+        };
       });
     },
     { property: LETTER_SPACING, spacings: SPACINGS },
   );
+}
+
+/** The header's layout with the field open, worked out from its `closed` layout. */
+function withField(closed: Layout): Layout {
+  const { name, status, limit } = closed;
+  const right = name.left + name.width;
+  const beside = status.filter(({ left }) => left >= right);
+  const reach = Math.max(right, ...beside.map(({ left, width }) => left + width));
+  const width = Math.max(name.width, Math.min(FIELD_WIDTH, name.width + limit - reach));
+  const slide = beside.length > 0 ? width - name.width : 0;
+  return {
+    ...closed,
+    name: { ...name, width },
+    status: status.map((box) => ({ ...box, left: box.left + slide })),
+  };
+}
+
+/** Whether two layouts are the same to within {@link TOLERANCE}. */
+function matches(one: Layout, other: Layout): boolean {
+  const edges = ({ name, status, still, limit }: Layout): ReadonlyArray<number> => [
+    limit,
+    ...[name, ...status, ...still].flatMap(({ left, top, width, height }) => [
+      left,
+      top,
+      width,
+      height,
+    ]),
+  ];
+  const others = edges(other);
+  const all = edges(one);
+  return (
+    all.length === others.length &&
+    all.every((edge, index) => Math.abs(edge - (others[index] ?? NaN)) <= TOLERANCE)
+  );
+}
+
+/** Expects the header to be laid out as `expected` at each of {@link SPACINGS}. */
+async function expectLayouts(
+  page: Page,
+  expected: ReadonlyArray<Layout>,
+  shown: string,
+): Promise<void> {
+  const found = await layouts(page);
+  const at = expected.findIndex((layout, index) => {
+    const other = found[index];
+    return other === undefined || !matches(layout, other);
+  });
+  expect(found[at], `${shown}, letter spacing ${String(SPACINGS[at])}`).toEqual(expected[at]);
 }
 
 for (const width of [...PHONE_WIDTHS, ...WIDE_WIDTHS]) {
@@ -104,7 +186,7 @@ for (const width of PHONE_WIDTHS) {
 for (const width of RENAMING_WIDTHS) {
   for (const themeOnly of [false, true]) {
     const actions = themeOnly ? "only the theme switch" : "every action";
-    test(`renaming moves nothing in the header at ${width} px with ${actions}`, async ({
+    test(`renaming moves only the save status, sideways, at ${width} px with ${actions}`, async ({
       page,
     }) => {
       await setWidth(page, width);
@@ -112,12 +194,13 @@ for (const width of RENAMING_WIDTHS) {
         await openHeader(page, { name, ...SAVE_STATES[0], themeOnly });
         const closed = await layouts(page);
         const field = await openField(page);
-        expect(await layouts(page), `"${name}", field open`).toEqual(closed);
+        const open = closed.map(withField);
+        await expectLayouts(page, open, `"${name}", field open`);
         await field.fill(`${name}, ${LONG_NAME}`);
-        expect(await layouts(page), `"${name}", typing`).toEqual(closed);
+        await expectLayouts(page, open, `"${name}", typing`);
         await field.blur();
         await expect(rename(page)).toBeVisible();
-        expect(await layouts(page), `"${name}", field closed`).toEqual(closed);
+        await expectLayouts(page, closed, `"${name}", field closed`);
       }
     });
   }

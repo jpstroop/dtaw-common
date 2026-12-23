@@ -41,9 +41,10 @@ function NamePlace({
  * `name` takes the place of the name's text, such as a button that renames the design when clicked.
  * `showStatus` false leaves out whether it is saved.
  *
- * With the status shown, a `dtaw-input` given as `name` fills the exact place of a `dtaw-open-name`
- * button holding the open design's name and a 14 px wide `dtaw-icon`, so nothing around it moves when
- * one replaces the other. The field is then as wide as the design's name, and longer text scrolls.
+ * With the status shown, a `dtaw-input` given as `name` takes the place of a `dtaw-open-name` button
+ * holding the open design's name and a 14 px wide `dtaw-icon`, and is as tall. In a
+ * `dtaw-header-title` it widens to 18rem, or as far as there is room, and the status slides right to
+ * make way. It is never narrower than the name, and nothing else moves when one replaces the other.
  *
  * The mark and the status share a line that keeps room for the widest of them, so the layout around
  * it stays put as the status changes.
