@@ -391,6 +391,11 @@
   padding-right: var(--space-9);
 }
 
+.dtaw-toolbar-row > .dtaw-open-design > button.dtaw-open-name {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .dtaw-toolbar-row .dtaw-open-name > .dtaw-icon {
   position: absolute;
   top: 0;
@@ -402,7 +407,8 @@
 .dtaw-toolbar-row > .dtaw-open-design > .dtaw-input {
   flex: 1 1 auto;
   width: 0;
-  min-width: 0;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .dtaw-toolbar-row .dtaw-button,
@@ -599,5 +605,22 @@ button.dtaw-open-name:focus-visible {
 
   .dtaw-toolbar-row > .dtaw-open-design {
     flex-basis: 100%;
+  }
+
+  .dtaw-toolbar-row > .dtaw-open-design > button.dtaw-open-name {
+    margin-top: calc(-1 * var(--space-8));
+    margin-bottom: calc(-1 * var(--space-3));
+    padding-top: calc(var(--space-1) + var(--space-8));
+    padding-bottom: calc(var(--space-1) + var(--space-3));
+  }
+
+  .dtaw-toolbar-row button.dtaw-open-name > .dtaw-icon {
+    top: var(--space-8);
+    bottom: var(--space-3);
+  }
+
+  .dtaw-toolbar-row > .dtaw-open-design > .dtaw-input {
+    margin-top: calc(-1 * var(--space-5));
+    margin-bottom: calc(-1 * var(--space-1));
   }
 }

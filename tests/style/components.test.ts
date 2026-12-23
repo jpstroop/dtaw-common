@@ -43,6 +43,15 @@ function rule(selector: string): ReadonlyArray<readonly [string, string]> {
   return rules().find((found) => found.selector === selector)?.declarations ?? [];
 }
 
+/** The spaces in a value: each word, or each token added up or taken away in a `calc()`. */
+function spacesIn(value: string): ReadonlyArray<string> {
+  return value
+    .replace(/calc\(((?:[^()]|\([^()]*\))*)\)/g, (_, sum: string) =>
+      sum.replace(/^-1 \* /, "").replaceAll(" + ", " "),
+    )
+    .split(/\s+/);
+}
+
 describe("the component styles", () => {
   it("are rules of plain declarations", () => {
     expect(rules().length).toBeGreaterThan(50);
@@ -75,7 +84,7 @@ describe("the component styles", () => {
     const fonts = declarations(/^font-family$/);
     const sizes = declarations(/^font-size$/);
     const spaces = declarations(/^((padding|margin|gap)(-[a-z]+)?|top|right|bottom|left)$/).flatMap(
-      (value) => value.split(/\s+/),
+      spacesIn,
     );
     expect([fonts.length, sizes.length, spaces.length].every((count) => count > 0)).toBe(true);
     expect(fonts.filter((value) => value !== "var(--sans)")).toEqual([]);
@@ -156,6 +165,7 @@ describe("the component styles", () => {
       ".dtaw-toolbar-row",
       ".dtaw-header-actions:has(.dtaw-toolbar-phone)",
       ".dtaw-toolbar-row > .dtaw-open-design > .dtaw-open-name",
+      ".dtaw-toolbar-row > .dtaw-open-design > button.dtaw-open-name",
       ".dtaw-toolbar-row .dtaw-open-name > .dtaw-icon",
       ".dtaw-toolbar-row > .dtaw-open-design > .dtaw-input",
       ".dtaw-toolbar-row .dtaw-button",

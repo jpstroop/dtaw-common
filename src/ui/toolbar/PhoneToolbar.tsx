@@ -15,7 +15,7 @@ export interface PhoneItems {
   /**
    * Takes the place of the open design's plain name in the row, as `DesignStatus`'s `name`: a
    * `dtaw-open-name` is cut short to fit, keeping a trailing `dtaw-icon` in view, and a `dtaw-input`
-   * takes the room the buttons leave.
+   * takes the room the buttons leave. A `dtaw-open-name` button and the field are 44 px tall.
    */
   readonly phoneName?: ReactNode | undefined;
   /** The app's own buttons, in the row between Save and Menu. */

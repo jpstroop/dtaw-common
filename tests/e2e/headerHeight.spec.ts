@@ -1,8 +1,10 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import type { Build } from "./headerPage";
 import { LETTER_SPACING } from "./headerPage";
 import { LONG_NAME } from "./headerPage";
+import { openField } from "./headerPage";
 import { openHeader } from "./headerPage";
 import { PHONE_WIDTHS } from "./headerPage";
 import { SAVE_STATES } from "./headerPage";
@@ -49,5 +51,18 @@ for (const width of [...PHONE_WIDTHS, ...WIDE_WIDTHS]) {
         expect(await heights(page), shown).toEqual(steady);
       }
     }
+  });
+}
+
+for (const width of PHONE_WIDTHS) {
+  test(`the header is as tall as in the previous release at ${width} px`, async ({ page }) => {
+    await setWidth(page, width);
+    const measured = async (build: Build): Promise<ReadonlyArray<ReadonlyArray<number>>> => {
+      await openHeader(page, { name: LONG_NAME, ...SAVE_STATES[0] }, build);
+      const named = await heights(page);
+      await openField(page);
+      return [named, await heights(page)];
+    };
+    expect(await measured("current")).toEqual(await measured("previous"));
   });
 }
