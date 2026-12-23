@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { Scenario } from "./page/scenario";
@@ -42,4 +43,17 @@ export async function openHeader(
 ): Promise<void> {
   await page.goto(`/${build}/${scenarioQuery(scenario)}`);
   await expect(page.getByRole("button", { name: `Rename ${scenario.name}` })).toBeVisible();
+}
+
+/** The phone row's button that shows the open design's name and renames it. */
+export function rename(page: Page): Locator {
+  return page.locator(".dtaw-toolbar-row").getByRole("button", { name: /^Rename / });
+}
+
+/** Clicks {@link rename}'s button and returns the field that takes its place. */
+export async function openField(page: Page): Promise<Locator> {
+  await rename(page).click();
+  const field = page.locator(".dtaw-toolbar-row").getByRole("textbox", { name: "Design name" });
+  await expect(field).toBeVisible();
+  return field;
 }

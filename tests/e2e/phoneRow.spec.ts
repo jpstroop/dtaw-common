@@ -4,8 +4,10 @@ import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 import { LETTER_SPACING } from "./headerPage";
 import { LONG_NAME } from "./headerPage";
+import { openField } from "./headerPage";
 import { openHeader } from "./headerPage";
 import { PHONE_WIDTHS } from "./headerPage";
+import { rename } from "./headerPage";
 import { setWidth } from "./headerPage";
 
 /** The smallest width and height of a touch target, in CSS pixels. */
@@ -19,6 +21,9 @@ const USABLE_NAME_PX = 32;
 
 /** Rounding allowed between the edges of neighboring boxes, in CSS pixels. */
 const ROUNDING_PX = 0.5;
+
+/** How far the pencil's middle may be from the name's, in CSS pixels. */
+const CENTERING_PX = 1;
 
 /** The page's own font, and spacing that makes it about as wide as Verdana. */
 const FONTS = [
@@ -62,10 +67,6 @@ function row(page: Page): Locator {
   return page.locator(".dtaw-toolbar-row");
 }
 
-function rename(page: Page): Locator {
-  return row(page).getByRole("button", { name: /^Rename / });
-}
-
 /** The row's Save, Undo, Redo and Menu. */
 async function rowButtons(page: Page): Promise<ReadonlyArray<Locator>> {
   const buttons = row(page).locator(".dtaw-button");
@@ -78,13 +79,6 @@ async function openMenu(page: Page): Promise<Locator> {
   const sheet = page.getByRole("dialog", { name: "Menu" });
   await expect(sheet).toBeVisible();
   return sheet;
-}
-
-async function openField(page: Page): Promise<Locator> {
-  await rename(page).click();
-  const field = row(page).getByRole("textbox", { name: "Design name" });
-  await expect(field).toBeVisible();
-  return field;
 }
 
 /** Checks that neither the page nor the header, its row or an open sheet scrolls sideways. */
@@ -148,20 +142,43 @@ for (const width of PHONE_WIDTHS) {
         expect(pencil.left).toBeGreaterThanOrEqual(name.textRight - ROUNDING_PX);
       });
 
-      test("keeps the rename field clear of the mark and the buttons", async ({ page }) => {
-        const field = await edges(await openField(page));
-        expect(inside(field, await edges(row(page)))).toBe(true);
-        expect(field.right - field.left).toBeGreaterThanOrEqual(USABLE_NAME_PX);
+      test("keeps the rename button and field clear of the mark and the buttons", async ({
+        page,
+      }) => {
         const mark = row(page).getByRole("img", { name: "Unsaved changes" });
-        for (const neighbor of [mark, ...(await rowButtons(page))]) {
-          expect(overlap(field, await edges(neighbor)), neighbor.toString()).toBe(false);
+        const neighbors = [mark, ...(await rowButtons(page))];
+        for (const find of [rename, openField]) {
+          const name = await edges(await find(page));
+          const { left, right } = await edges(row(page));
+          expect(name.left).toBeGreaterThanOrEqual(left - ROUNDING_PX);
+          expect(name.right).toBeLessThanOrEqual(right + ROUNDING_PX);
+          for (const neighbor of neighbors) {
+            expect(overlap(name, await edges(neighbor)), neighbor.toString()).toBe(false);
+          }
         }
       });
 
-      test("gives the buttons in the row and everything in the sheet 44 px targets", async ({
-        page,
-      }) => {
+      test("centers the pencil on the name", async ({ page }) => {
+        const pencil = await edges(page.getByTestId("pencil"));
+        const text = await rename(page).evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el.firstChild ?? el);
+          const { top, bottom } = range.getBoundingClientRect();
+          return { top, bottom };
+        });
+        const offset = (pencil.top + pencil.bottom - text.top - text.bottom) / 2;
+        expect(Math.abs(offset)).toBeLessThanOrEqual(CENTERING_PX);
+      });
+
+      test("gives a one-letter name a 44 px target", async ({ page }) => {
+        await openHeader(page, { name: "I", status: "notSaved", unsaved: true });
+        await expectTarget(rename(page));
+      });
+
+      test("gives everything in the row and the sheet 44 px targets", async ({ page }) => {
         for (const button of await rowButtons(page)) await expectTarget(button);
+        await expectTarget(rename(page));
+        await expectTarget(await openField(page));
         const sheet = await openMenu(page);
         const targets = sheet.locator("button, label");
         await expect(targets).toHaveCount(9);
