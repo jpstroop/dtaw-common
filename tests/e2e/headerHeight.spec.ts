@@ -7,6 +7,7 @@ import { LONG_NAME } from "./headerPage";
 import { openField } from "./headerPage";
 import { openHeader } from "./headerPage";
 import { PHONE_WIDTHS } from "./headerPage";
+import { rename } from "./headerPage";
 import { SAVE_STATES } from "./headerPage";
 import { setWidth } from "./headerPage";
 import { WIDE_WIDTHS } from "./headerPage";
@@ -21,6 +22,12 @@ const SPACINGS = Array.from({ length: 61 }, (_, step) => step / 2);
 /** Names from one that fits the title's line to one that never does. */
 const NAMES = ["Walnut chest", "Walnut chest with a sliding till", LONG_NAME] as const;
 
+/**
+ * Widths past a phone's screen where the actions sit beside the title or wrap below it, in CSS
+ * pixels.
+ */
+const RENAMING_WIDTHS = [601, 620, 768, 900, 1024, 1280, 1600] as const;
+
 /** The header's height at each of {@link SPACINGS}. */
 function heights(page: Page): Promise<ReadonlyArray<number>> {
   return page.evaluate(
@@ -30,6 +37,33 @@ function heights(page: Page): Promise<ReadonlyArray<number>> {
       return spacings.map((spacing) => {
         document.body.style.setProperty(property, `${spacing / 100}em`);
         return header.getBoundingClientRect().height;
+      });
+    },
+    { property: LETTER_SPACING, spacings: SPACINGS },
+  );
+}
+
+/**
+ * The edges of the header, the open design's name or its field, and everything around it, at each
+ * of {@link SPACINGS}.
+ */
+function layouts(page: Page): Promise<ReadonlyArray<ReadonlyArray<string>>> {
+  return page.evaluate(
+    ({ property, spacings }) => {
+      const around = Array.from(
+        document.querySelectorAll(
+          "header, h1, .dtaw-save-status, .dtaw-status, .dtaw-header-actions, .dtaw-header-actions *",
+        ),
+      );
+      const name = document.querySelector("button.dtaw-open-name, header .dtaw-input");
+      if (name === null) throw new Error("The header has no name.");
+      return spacings.map((spacing) => {
+        document.body.style.setProperty(property, `${spacing / 100}em`);
+        return [name, ...around].map((el, index) => {
+          const { left, top, width, height } = el.getBoundingClientRect();
+          const box = [left, top, width, height].map((edge) => edge.toFixed(1)).join(" ");
+          return `${index === 0 ? "name" : `${el.tagName} ${el.getAttribute("class") ?? ""}`}: ${box}`;
+        });
       });
     },
     { property: LETTER_SPACING, spacings: SPACINGS },
@@ -65,4 +99,26 @@ for (const width of PHONE_WIDTHS) {
     };
     expect(await measured("current")).toEqual(await measured("previous"));
   });
+}
+
+for (const width of RENAMING_WIDTHS) {
+  for (const themeOnly of [false, true]) {
+    const actions = themeOnly ? "only the theme switch" : "every action";
+    test(`renaming moves nothing in the header at ${width} px with ${actions}`, async ({
+      page,
+    }) => {
+      await setWidth(page, width);
+      for (const name of ["Box", ...NAMES]) {
+        await openHeader(page, { name, ...SAVE_STATES[0], themeOnly });
+        const closed = await layouts(page);
+        const field = await openField(page);
+        expect(await layouts(page), `"${name}", field open`).toEqual(closed);
+        await field.fill(`${name}, ${LONG_NAME}`);
+        expect(await layouts(page), `"${name}", typing`).toEqual(closed);
+        await field.blur();
+        await expect(rename(page)).toBeVisible();
+        expect(await layouts(page), `"${name}", field closed`).toEqual(closed);
+      }
+    });
+  }
 }

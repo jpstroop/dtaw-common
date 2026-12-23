@@ -1,12 +1,24 @@
 import type { JSX } from "react";
 import { useState } from "react";
 
-/** The open design's name as a button with a pencil, which a click turns into a field. */
+/**
+ * The open design's name as a button with a pencil, which a click turns into a field until it loses
+ * focus.
+ */
 export function RenameName({ name }: { readonly name: string }): JSX.Element {
   const [renaming, setRenaming] = useState(false);
   if (renaming) {
     return (
-      <input type="text" className="dtaw-input" aria-label="Design name" defaultValue={name} />
+      <input
+        type="text"
+        className="dtaw-input"
+        aria-label="Design name"
+        defaultValue={name}
+        autoFocus
+        onBlur={() => {
+          setRenaming(false);
+        }}
+      />
     );
   }
   return (

@@ -5,11 +5,14 @@ export interface Scenario {
   readonly name: string;
   readonly status: SaveStatus;
   readonly unsaved: boolean;
+  /** Whether the header's only action on a wide screen is the theme switch. */
+  readonly themeOnly?: boolean | undefined;
 }
 
 /** The scenario as a page address's query. */
-export function scenarioQuery({ name, status, unsaved }: Scenario): string {
-  return `?${new URLSearchParams({ name, status, unsaved: String(unsaved) }).toString()}`;
+export function scenarioQuery({ name, status, unsaved, themeOnly = false }: Scenario): string {
+  const query = { name, status, unsaved: String(unsaved), themeOnly: String(themeOnly) };
+  return `?${new URLSearchParams(query).toString()}`;
 }
 
 function isStatus(value: string | null): value is SaveStatus {
@@ -24,5 +27,10 @@ export function readScenario(query: string): Scenario {
   if (name === null || !isStatus(status)) {
     throw new Error(`The address needs a name and a status: "${query}"`);
   }
-  return { name, status, unsaved: params.get("unsaved") === "true" };
+  return {
+    name,
+    status,
+    unsaved: params.get("unsaved") === "true",
+    themeOnly: params.get("themeOnly") === "true",
+  };
 }

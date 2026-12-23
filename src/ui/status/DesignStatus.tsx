@@ -21,10 +21,29 @@ function UnsavedMark(): JSX.Element {
   );
 }
 
+function NamePlace({
+  name,
+  children,
+}: {
+  readonly name: string;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <span className="dtaw-name-place">
+      {children}
+      <span className="dtaw-open-name dtaw-name-sizer" data-name={name} aria-hidden="true" />
+    </span>
+  );
+}
+
 /**
  * The open design's name, with a mark while it has unsaved changes, and whether it is saved.
  * `name` takes the place of the name's text, such as a button that renames the design when clicked.
  * `showStatus` false leaves out whether it is saved.
+ *
+ * With the status shown, a `dtaw-input` given as `name` fills the exact place of a `dtaw-open-name`
+ * button holding the open design's name and a 14 px wide `dtaw-icon`, so nothing around it moves when
+ * one replaces the other. The field is then as wide as the design's name, and longer text scrolls.
  *
  * The mark and the status share a line that keeps room for the widest of them, so the layout around
  * it stays put as the status changes.
@@ -38,9 +57,14 @@ export function DesignStatus({
   readonly name?: ReactNode | undefined;
   readonly showStatus?: boolean | undefined;
 }): JSX.Element {
+  const shown = name ?? <span className="dtaw-open-name">{storage.name}</span>;
   return (
     <p className="dtaw-open-design">
-      {name ?? <span className="dtaw-open-name">{storage.name}</span>}
+      {showStatus && name !== undefined ? (
+        <NamePlace name={storage.name}>{shown}</NamePlace>
+      ) : (
+        shown
+      )}
       {showStatus ? (
         <span className="dtaw-save-status">
           <span className="dtaw-save-line">
