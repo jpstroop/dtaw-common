@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { asJSONValue } from "../../src/core/index";
 import { attempt } from "../../src/core/index";
+import { designFileName } from "../../src/core/index";
 import { isJSONArray } from "../../src/core/index";
 import { isJSONObject } from "../../src/core/index";
 import { isJSONValue } from "../../src/core/index";
@@ -39,6 +40,7 @@ describe("the core entry point", () => {
     const functions: ReadonlyArray<unknown> = [
       asJSONValue,
       attempt,
+      designFileName,
       isJSONArray,
       isJSONObject,
       isJSONValue,

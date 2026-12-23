@@ -15,7 +15,8 @@ export function backupFileName(namespace: string): string {
 
 /**
  * The name a design's file is saved under: the design's name in lowercase letters, digits and
- * hyphens, as in `blanket-chest.json`, or `fallback` when nothing of the name is left.
+ * hyphens, as in `blanket-chest.json`, or `fallback` when nothing of the name is left. The toolbar
+ * downloads designs under this name, with the app's namespace as the fallback.
  */
 export function designFileName(name: string, fallback: string): string {
   const slug = name
