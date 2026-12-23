@@ -1,0 +1,15 @@
+body {
+  margin: 0;
+  padding: var(--space-8);
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+body * {
+  letter-spacing: var(--test-letter-spacing, normal);
+}
+
+.dtaw-toolbar-row .dtaw-button {
+  min-width: 44px;
+}
