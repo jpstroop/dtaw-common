@@ -11,8 +11,11 @@ import { setWidth } from "./headerPage";
 /** The smallest width and height of a touch target, in CSS pixels. */
 const TARGET_PX = 44;
 
-/** The least of the name that is still of use, about five letters, in CSS pixels. */
-const USABLE_NAME_PX = 48;
+/**
+ * The least of the name that is still of use, about four letters, in CSS pixels. The buttons' labels
+ * take more of the row in a wider font, so this leaves room for the widest.
+ */
+const USABLE_NAME_PX = 32;
 
 /** Rounding allowed between the edges of neighboring boxes, in CSS pixels. */
 const ROUNDING_PX = 0.5;
