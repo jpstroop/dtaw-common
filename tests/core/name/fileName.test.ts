@@ -6,14 +6,21 @@ import { designFileName } from "../../../src/core/name/fileName";
 import { fileBase } from "../../../src/core/name/fileName";
 
 describe("designFileName", () => {
-  it("names a file after a design in lowercase letters, digits and hyphens", () => {
-    expect(designFileName("Blanket chest (2)", "box")).toBe("blanket-chest-2.json");
-    expect(designFileName("  Crème brûlée, 5 tails ", "box")).toBe("creme-brulee-5-tails.json");
+  it.each([
+    ["Blanket chest (2)", "blanket-chest-2.json"],
+    ["  Crème brûlée, 5 tails ", "creme-brulee-5-tails.json"],
+    ["  --Drawer (walnut)!  ", "drawer-walnut.json"],
+    ["ＢＯＸ ２", "box-2.json"],
+  ])("names the file of a design named %j %j", (name, file) => {
+    expect(designFileName(name, "box")).toBe(file);
   });
 
-  it("falls back when nothing of the name is left", () => {
-    expect(designFileName("…", "box")).toBe("box.json");
-  });
+  it.each(["", "   ", "…", "—", "日本"])(
+    "falls back when nothing of the name %j is left",
+    (name) => {
+      expect(designFileName(name, "test-tool")).toBe("test-tool.json");
+    },
+  );
 });
 
 describe("fileBase", () => {
