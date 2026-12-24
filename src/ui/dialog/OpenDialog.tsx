@@ -153,7 +153,7 @@ export function OpenDialog({
     dispatch({ type: "note", note: unreadable(fileName) });
   };
   return (
-    <Modal className="dtaw-open-dialog" title={`Open ${words.singular}`} onCancel={onClose}>
+    <Modal className="dtaw-open-dialog" title={`Open ${words.singular}`} onClose={onClose}>
       <Problem problem={problem} />
       {records !== undefined && (
         <SavedList

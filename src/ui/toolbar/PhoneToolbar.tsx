@@ -55,7 +55,7 @@ function MenuSheet({
       className="dtaw-sheet"
       title="Menu"
       head={<Button label="Close" onClick={close} />}
-      onCancel={close}
+      onClose={close}
     >
       {storage.ready && <DesignStatus storage={storage} />}
       <div className="dtaw-sheet-items">

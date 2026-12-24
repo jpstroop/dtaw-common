@@ -28,7 +28,7 @@ export function DeleteDialog({
     <Modal
       className="dtaw-delete-dialog dtaw-dialog-narrow"
       title={`Delete ${words.singular}`}
-      onCancel={onCancel}
+      onClose={onCancel}
     >
       <p className="dtaw-dialog-text">Delete “{name}”? This can’t be undone.</p>
       <Choices

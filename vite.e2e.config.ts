@@ -8,6 +8,8 @@ import react from "@vitejs/plugin-react";
 const ROOT = import.meta.dirname;
 const DIST = resolve(ROOT, "dist");
 const RELEASE = resolve(DIST, "release");
+const PAGE_ROOT = "tests/e2e/page";
+const PAGES = ["index.html", "dialogs.html"];
 const MAX_SOURCE_BYTES = 64 * 1024 * 1024;
 
 /**
@@ -33,7 +35,7 @@ export default defineConfig(({ mode, isPreview }) => {
   if (isPreview === true) return { appType: "mpa", build: { outDir: DIST } };
   const source = mode === "previous" ? previousSource() : resolve(ROOT, "src");
   return {
-    root: "tests/e2e/page",
+    root: PAGE_ROOT,
     base: "./",
     plugins: [react()],
     resolve: {
@@ -42,6 +44,12 @@ export default defineConfig(({ mode, isPreview }) => {
         { find: /^dtaw-common\/(.+\.css)$/, replacement: `${source}/style/$1` },
       ],
     },
-    build: { outDir: resolve(DIST, mode), emptyOutDir: true },
+    build: {
+      outDir: resolve(DIST, mode),
+      emptyOutDir: true,
+      rolldownOptions: {
+        input: PAGES.map((page) => resolve(ROOT, PAGE_ROOT, page)),
+      },
+    },
   };
 });

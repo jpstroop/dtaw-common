@@ -29,7 +29,7 @@ export function TakenDialog({
     <Modal
       className="dtaw-name-dialog dtaw-dialog-narrow"
       title={nameTitle(purpose, words)}
-      onCancel={() => {
+      onClose={() => {
         answer("cancel");
       }}
     >
