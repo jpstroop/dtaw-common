@@ -18,12 +18,15 @@ function PageButton({
 
 /**
  * Two dialogs opened with `open`, each with a button that swaps it for the other. Guide closes on a
- * press outside and opens Question, which is open while it is rendered and doesn't. The dialogs come
- * from the working tree in both builds, since releases up to 0.8.1 don't export them.
+ * press outside and opens Question, which is open while it is rendered and doesn't, and Edit, which
+ * counts the times it is asked to close and closes only with Done. The dialogs come from the working
+ * tree in both builds, since releases up to 0.8.1 don't export them.
  */
 export function DialogsPage(): JSX.Element {
   const [shown, setShown] = useState<"guide" | "steps" | undefined>();
   const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [declined, setDeclined] = useState(0);
   const close = (): void => {
     setShown(undefined);
   };
@@ -70,6 +73,28 @@ export function DialogsPage(): JSX.Element {
             setShown("steps");
           }}
         />
+        <PageButton
+          label="Edit"
+          onClick={() => {
+            setEditing(true);
+          }}
+        />
+        <Modal
+          className="dtaw-dialog-narrow"
+          title="Edit"
+          open={editing}
+          onClose={() => {
+            setDeclined((count) => count + 1);
+          }}
+        >
+          <p className="dtaw-dialog-text">Declined: {declined}</p>
+          <PageButton
+            label="Done"
+            onClick={() => {
+              setEditing(false);
+            }}
+          />
+        </Modal>
         {asking && (
           <Modal
             className="dtaw-dialog-narrow"

@@ -19,6 +19,11 @@ function escape(dialog: HTMLDialogElement): Event {
   return event;
 }
 
+function closeNatively(...dialogs: ReadonlyArray<HTMLDialogElement>): void {
+  for (const dialog of dialogs) dialog.close();
+  for (const dialog of dialogs) fireEvent(dialog, new Event("close"));
+}
+
 function description(dialog: HTMLDialogElement): string | null | undefined {
   const id = dialog.getAttribute("aria-describedby");
   return id === null ? undefined : document.getElementById(id)?.textContent;
@@ -188,6 +193,64 @@ describe("Modal", () => {
     escape(shown("Middle"));
     expect(onMiddleClose).toHaveBeenCalledOnce();
     expect(onOuterCancel).not.toHaveBeenCalled();
+  });
+
+  it("opens again when the browser closes it, unless it should be closed", () => {
+    const onClose = vi.fn<() => void>();
+    const things = (open: boolean): JSX.Element => (
+      <Modal className="dtaw-test" title="Things" open={open} onClose={onClose}>
+        <p>Inside</p>
+      </Modal>
+    );
+    const { rerender } = render(things(true));
+    const dialog = shown("Things");
+    closeNatively(dialog);
+    expect(dialog.open).toBe(true);
+    rerender(things(false));
+    fireEvent(dialog, new Event("close"));
+    expect(dialog.open).toBe(false);
+    rerender(things(true));
+    expect(dialog.open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("opens again under the dialog opened from it when the browser closes both", () => {
+    render(
+      <Modal className="dtaw-test" title="Outer" onClose={vi.fn<() => void>()}>
+        <Modal className="dtaw-test" title="Inner" onClose={vi.fn<() => void>()}>
+          <p>Inside</p>
+        </Modal>
+      </Modal>,
+    );
+    const outer = shown("Outer");
+    const inner = shown("Inner");
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    try {
+      closeNatively(inner, outer);
+      expect(showModal.mock.contexts).toEqual([outer, inner]);
+    } finally {
+      showModal.mockRestore();
+    }
+    expect([outer.open, inner.open]).toEqual([true, true]);
+  });
+
+  it("ignores an Escape that also makes the browser close a dialog opened from it", () => {
+    const onClose = vi.fn<() => void>();
+    const nested = (open: boolean): JSX.Element => (
+      <Modal className="dtaw-test" title="Outer" onClose={onClose}>
+        <Modal className="dtaw-test" title="Inner" open={open} onClose={vi.fn<() => void>()}>
+          <p>Inside</p>
+        </Modal>
+      </Modal>
+    );
+    const { rerender } = render(nested(true));
+    const outer = shown("Outer");
+    shown("Inner").close();
+    expect(escape(outer).defaultPrevented).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(nested(false));
+    escape(outer);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("stays open when a file chooser among its contents is canceled", () => {

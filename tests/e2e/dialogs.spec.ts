@@ -6,6 +6,9 @@ import { test } from "@playwright/test";
 /** A point outside every dialog's panel, in CSS pixels from the window's corner. */
 const OUTSIDE_PX = 3;
 
+/** Enough presses in a row for browsers to close the top dialog, then it and the one under it. */
+const REPEATED_ESCAPES = 7;
+
 function dialog(page: Page, name: string): Locator {
   return page.getByRole("dialog", { name });
 }
@@ -71,4 +74,22 @@ test("keeps focus in the dialog that takes another's place", async ({ page }) =>
   await button(page, "Swap for guide").click();
   await expect(dialog(page, "Steps")).toBeHidden();
   await expect(button(page, "Close")).toBeFocused();
+});
+
+test("keeps a dialog that declines to close open and on top through repeated Escapes", async ({
+  page,
+}) => {
+  await button(page, "Show guide").click();
+  await button(page, "Edit").click();
+  const edit = dialog(page, "Edit");
+  for (let presses = 1; presses <= REPEATED_ESCAPES; presses += 1) {
+    await page.keyboard.press("Escape");
+    await expect(edit.getByText(`Declined: ${presses}`)).toBeVisible();
+    await expect(button(page, "Done")).toBeFocused();
+  }
+  await button(page, "Done").click();
+  await expect(edit).toBeHidden();
+  await expect(dialog(page, "Guide")).toBeVisible();
+  await button(page, "Edit").click();
+  await expect(edit).toBeVisible();
 });

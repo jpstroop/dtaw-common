@@ -24,11 +24,16 @@ type ModalName =
       readonly head?: undefined;
     };
 
+const CLOSED_BY_BROWSER = 'dialog[data-held-open="true"]:not([open])';
+
 /**
  * A modal dialog, named by its heading or by an element among its contents, with an optional hint
  * above them. Escape calls `onClose`, and so does a press outside the panel with
  * `pressOutsideCloses`; whoever renders it then closes it. One opened from another dialog keeps
  * both to itself.
+ *
+ * Browsers close a dialog themselves when Escape is pressed repeatedly. One that should still be
+ * open then opens again, under any opened from it.
  *
  * It is open while it is rendered, or while `open` is true. Closing it with `open` keeps its
  * contents and returns focus to what had it before; removing it does neither.
@@ -54,25 +59,33 @@ export function Modal({
 }): JSX.Element {
   const id = useId();
   const hintId = `${id}-hint`;
-  const show = useCallback(
-    (dialog: HTMLDialogElement | null): void => {
-      if (dialog === null || dialog.open === open) return;
-      if (open) dialog.showModal();
-      else dialog.close();
+  const keepInStep = useCallback(
+    (dialog: HTMLDialogElement): (() => void) => {
+      const show = (): void => {
+        if (dialog.open === open) return;
+        if (open) dialog.showModal();
+        else dialog.close();
+      };
+      show();
+      dialog.addEventListener("close", show, { capture: true });
+      return () => {
+        dialog.removeEventListener("close", show, { capture: true });
+      };
     },
     [open],
   );
   return (
     <dialog
-      ref={show}
+      ref={keepInStep}
       className={`dtaw-dialog ${className}`}
+      data-held-open={open}
       aria-labelledby={labelledBy ?? id}
       aria-describedby={hint?.describes === true ? hintId : undefined}
       onCancel={(ev) => {
         ev.stopPropagation();
         if (ev.target !== ev.currentTarget) return;
         ev.preventDefault();
-        onClose();
+        if (ev.currentTarget.querySelector(CLOSED_BY_BROWSER) === null) onClose();
       }}
       onClick={(ev) => {
         if (pressOutsideCloses && ev.target === ev.currentTarget) onClose();
