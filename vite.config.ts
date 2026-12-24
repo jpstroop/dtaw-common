@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-const DOM_TESTS = ["tests/ui/**/*.test.*"];
+const DOM_TESTS = ["tests/ui/**/*.test.*", "tests/testing/**/*.test.*"];
 
 export default defineConfig({
   plugins: [react()],

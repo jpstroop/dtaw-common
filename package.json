@@ -20,6 +20,10 @@
       "types": "./lib/types/core/index.d.ts",
       "default": "./lib/core.js"
     },
+    "./testing": {
+      "types": "./lib/types/testing/index.d.ts",
+      "default": "./lib/testing.js"
+    },
     "./tokens.css": "./lib/tokens.css",
     "./components.css": "./lib/components.css"
   },
@@ -37,8 +41,18 @@
     "prepare": "npm run build:lib"
   },
   "peerDependencies": {
+    "@testing-library/react": ">=16",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "vitest": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "@testing-library/react": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

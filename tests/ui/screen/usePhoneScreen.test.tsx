@@ -6,10 +6,10 @@ import { renderToString } from "react-dom/server";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { mediaQuery } from "../../../src/testing/mediaQuery";
 import { NARROW_PHONE_SCREEN } from "../../../src/ui/screen/usePhoneScreen";
 import { PHONE_SCREEN } from "../../../src/ui/screen/usePhoneScreen";
 import { usePhoneScreen } from "../../../src/ui/screen/usePhoneScreen";
-import { screenSize } from "../../support/screenSize";
 
 function Shows(): JSX.Element {
   return <p>{usePhoneScreen() ? "phone" : "wide"}</p>;
@@ -25,29 +25,30 @@ describe("usePhoneScreen", () => {
   });
 
   it("follows the screen as it narrows to a phone's and widens again", () => {
+    const phone = mediaQuery(PHONE_SCREEN, false);
     render(<Shows />);
     expect(screen.getByText("wide")).toBeTruthy();
     act(() => {
-      screenSize.setPhone(true);
+      phone.change(true);
     });
     expect(screen.getByText("phone")).toBeTruthy();
     act(() => {
-      screenSize.setPhone(false);
+      phone.change(false);
     });
     expect(screen.getByText("wide")).toBeTruthy();
   });
 
   it("starts as a phone on a phone's screen, and stops following it when unmounted", () => {
-    screenSize.setPhone(true);
+    const phone = mediaQuery(PHONE_SCREEN, true);
     const { unmount } = render(<Shows />);
     expect(screen.getByText("phone")).toBeTruthy();
-    expect(screenSize.listening(PHONE_SCREEN)).toBe(1);
+    expect(phone.listeners()).toBe(1);
     unmount();
-    expect(screenSize.listening(PHONE_SCREEN)).toBe(0);
+    expect(phone.listeners()).toBe(0);
   });
 
   it("is wide when rendered on a server", () => {
-    screenSize.setPhone(true);
+    mediaQuery(PHONE_SCREEN, true);
     expect(renderToString(<Shows />)).toBe("<p>wide</p>");
   });
 });

@@ -19,7 +19,7 @@ import { browserStore } from "../../../src/ui/storage/browserStorage";
 import type { DesignStore } from "../../../src/core/store/designStore";
 import { file } from "../../support/files";
 import { pick } from "../../support/files";
-import { pageStorage } from "../../support/pageStorage";
+import { pageStorage } from "../../../src/testing/setUpDom";
 import { recordingTarget } from "../../support/recordingTarget";
 import { APP } from "../../support/testApp";
 import { sized } from "../../support/testApp";

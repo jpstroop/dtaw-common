@@ -6,7 +6,6 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
-import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -73,10 +72,6 @@ async function closed(): Promise<void> {
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
 }
-
-afterEach(() => {
-  document.documentElement.removeAttribute("data-theme");
-});
 
 describe("PhoneToolbar", () => {
   it("shows one row: the name and its unsaved mark, Save, the app's buttons and Menu", async () => {

@@ -8,7 +8,7 @@ import { SAVE_PAUSE_MS } from "../../../src/core/design/saving";
 import type { UnsavedAnswer } from "../../../src/core/design/question";
 import { browserPreferences } from "../../../src/ui/storage/browserStorage";
 import { openKey } from "../../../src/core/preference/preferences";
-import { memoryStorage } from "../../support/memoryStorage";
+import { memoryStorage } from "../../../src/testing/memoryStorage";
 import { openTestDesign } from "../../support/testDesign";
 import type { TestDesign } from "../../support/testDesign";
 import { APP } from "../../support/testApp";

@@ -5,8 +5,8 @@ import { autosaveKey } from "../../../src/core/preference/preferences";
 import { keyValuePreferences } from "../../../src/core/preference/preferences";
 import { openKey } from "../../../src/core/preference/preferences";
 import type { Preferences } from "../../../src/core/preference/preferences";
-import { memoryStorage } from "../../support/memoryStorage";
-import type { MemoryStorage } from "../../support/memoryStorage";
+import { memoryStorage } from "../../../src/testing/memoryStorage";
+import type { MemoryStorage } from "../../../src/testing/memoryStorage";
 import { WORDS } from "../../support/testApp";
 
 function setUp(): { readonly storage: MemoryStorage; readonly preferences: Preferences } {

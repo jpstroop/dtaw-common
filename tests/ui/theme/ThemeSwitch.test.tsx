@@ -8,12 +8,11 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { ThemeSwitch } from "../../../src/ui/theme/ThemeSwitch";
-import { pageStorage } from "../../support/pageStorage";
+import { pageStorage } from "../../../src/testing/setUpDom";
 import { systemPrefersLight } from "../../support/systemTheme";
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  document.documentElement.removeAttribute("data-theme");
 });
 
 describe("ThemeSwitch", () => {

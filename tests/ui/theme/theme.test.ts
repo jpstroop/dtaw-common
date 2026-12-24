@@ -9,7 +9,7 @@ import { vi } from "vitest";
 import { THEME_SCRIPT } from "../../../src/ui/theme/theme";
 import type { Theme } from "../../../src/ui/theme/theme";
 import { useTheme } from "../../../src/ui/theme/theme";
-import { pageStorage } from "../../support/pageStorage";
+import { pageStorage } from "../../../src/testing/setUpDom";
 import { systemPrefersLight } from "../../support/systemTheme";
 import { unreachableStorage } from "../../support/systemTheme";
 
@@ -18,7 +18,6 @@ const KEY = "dtaw-theme";
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  document.documentElement.removeAttribute("data-theme");
 });
 
 function scriptTheme(): string | undefined {

@@ -25,6 +25,7 @@ import { useDesignStorage } from "../src/index";
 import { useMediaQuery } from "../src/index";
 import { usePhoneScreen } from "../src/index";
 import { usePrintTitle } from "../src/index";
+import { reachableImports } from "./support/imports";
 import packageJson from "../package.json";
 
 describe("the public API", () => {
@@ -58,13 +59,23 @@ describe("the public API", () => {
 });
 
 describe("the package's entry points", () => {
-  it("declares the React parts, the core helpers and the two stylesheets", () => {
+  it("declares the React parts, the core and test helpers and the two stylesheets", () => {
     expect(packageJson.exports).toEqual({
       ".": { types: "./lib/types/index.d.ts", default: "./lib/dtaw-common.js" },
       "./core": { types: "./lib/types/core/index.d.ts", default: "./lib/core.js" },
+      "./testing": { types: "./lib/types/testing/index.d.ts", default: "./lib/testing.js" },
       "./tokens.css": "./lib/tokens.css",
       "./components.css": "./lib/components.css",
     });
+  });
+
+  it("keeps the test helpers out of the React parts", () => {
+    const sources = reachableImports(resolve(import.meta.dirname, "../src/index.ts"));
+    expect(sources).toContain("./ui/toolbar/Toolbar");
+    expect(sources.filter((source) => source.includes("/testing/"))).toEqual([]);
+    expect(new Set(sources.filter((source) => !source.startsWith(".")))).toEqual(
+      new Set(["react"]),
+    );
   });
 
   it("has a source for each stylesheet", () => {

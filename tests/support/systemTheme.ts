@@ -1,13 +1,9 @@
 import { vi } from "vitest";
+import { mediaQuery } from "../../src/testing/mediaQuery";
 
-/**
- * Stands in for the browser's media queries, which jsdom lacks, so the system prefers the light
- * color scheme or not. `vi.unstubAllGlobals` puts them back.
- */
+/** Makes the system prefer the light color scheme or not, for the rest of the test. */
 export function systemPrefersLight(light: boolean): void {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: light && query === "(prefers-color-scheme: light)",
-  }));
+  mediaQuery("(prefers-color-scheme: light)", light);
 }
 
 /**

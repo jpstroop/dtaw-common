@@ -6,14 +6,17 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
-import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { choose } from "../../../src/testing/dialogs";
+import { named } from "../../../src/testing/dialogs";
+import type { MediaStub } from "../../../src/testing/mediaQuery";
+import { mediaQuery } from "../../../src/testing/mediaQuery";
+import { pageStorage } from "../../../src/testing/setUpDom";
+import { PHONE_SCREEN } from "../../../src/ui/screen/usePhoneScreen";
 import { Toolbar } from "../../../src/ui/toolbar/Toolbar";
-import { pageStorage } from "../../support/pageStorage";
-import { screenSize } from "../../support/screenSize";
 import { TestToolbar } from "../../support/TestToolbar";
 import { useTestApp } from "../../support/useTestApp";
 
@@ -36,19 +39,9 @@ async function shown(): Promise<void> {
   });
 }
 
-async function choose(dialog: string, choice: string): Promise<void> {
-  const shownDialog = await screen.findByRole("dialog", { name: dialog });
-  fireEvent.click(within(shownDialog).getByRole("button", { name: choice }));
-}
-
 async function nameField(dialog: string): Promise<HTMLInputElement> {
   const shownDialog = await screen.findByRole("dialog", { name: dialog });
   return within(shownDialog).getByRole<HTMLInputElement>("textbox");
-}
-
-async function named(dialog: string, name: string, submit: string): Promise<void> {
-  fireEvent.change(await nameField(dialog), { target: { value: name } });
-  await choose(dialog, submit);
 }
 
 async function opened(name: string): Promise<void> {
@@ -257,12 +250,13 @@ function PhoneApp({
   );
 }
 
-async function onPhone(phoneMenu?: (close: () => void) => ReactNode): Promise<void> {
-  screenSize.setPhone(true);
+async function onPhone(phoneMenu?: (close: () => void) => ReactNode): Promise<MediaStub> {
+  const phone = mediaQuery(PHONE_SCREEN, true);
   render(<PhoneApp phoneMenu={phoneMenu} />);
   await waitFor(() => {
     expect(screen.getByText("Untitled").tagName).toBe("B");
   });
+  return phone;
 }
 
 async function menu(): Promise<HTMLElement> {
@@ -311,10 +305,6 @@ describe("Toolbar on a wide screen", () => {
 });
 
 describe("Toolbar on a phone's screen", () => {
-  afterEach(() => {
-    document.documentElement.removeAttribute("data-theme");
-  });
-
   it("folds the file actions into a menu, which closes for the dialog an action asks with", async () => {
     await onPhone();
     const toolbar = button("Menu").closest(".dtaw-toolbar");
@@ -335,16 +325,16 @@ describe("Toolbar on a phone's screen", () => {
   });
 
   it("keeps a dialog open as the screen widens and narrows again", async () => {
-    await onPhone();
+    const phone = await onPhone();
     fireEvent.click(within(await menu()).getByRole("button", { name: "New" }));
     await screen.findByRole("dialog", { name: "New design" });
     act(() => {
-      screenSize.setPhone(false);
+      phone.change(false);
     });
     expect(screen.getByRole("dialog", { name: "New design" })).toBeTruthy();
     expect(button("Open")).toBeTruthy();
     act(() => {
-      screenSize.setPhone(true);
+      phone.change(true);
     });
     await named("New design", "Box", "Create");
     await opened("Box");

@@ -6,8 +6,8 @@ import type { BrowserStorage } from "../../src/core/store/browserStorage";
 import { browserStore } from "../../src/ui/storage/browserStorage";
 import type { DesignStore } from "../../src/core/store/designStore";
 import { fixedClock } from "./fixedClock";
-import { memoryStorage } from "./memoryStorage";
-import type { MemoryStorage } from "./memoryStorage";
+import { memoryStorage } from "../../src/testing/memoryStorage";
+import type { MemoryStorage } from "../../src/testing/memoryStorage";
 import { APP } from "./testApp";
 import type { Thing } from "./testApp";
 

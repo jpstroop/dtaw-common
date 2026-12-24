@@ -9,12 +9,16 @@ export default defineConfig({
     emptyOutDir: true,
     copyPublicDir: true,
     lib: {
-      entry: { "dtaw-common": "src/index.ts", core: "src/core/index.ts" },
+      entry: {
+        "dtaw-common": "src/index.ts",
+        core: "src/core/index.ts",
+        testing: "src/testing/index.ts",
+      },
       formats: ["es"],
       fileName: (_format, name) => `${name}.js`,
     },
     rolldownOptions: {
-      external: ["react", "react-dom", "react/jsx-runtime"],
+      external: ["react", "react-dom", "react/jsx-runtime", "vitest", "@testing-library/react"],
     },
   },
 });
