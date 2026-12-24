@@ -41,9 +41,9 @@ describe("usePhoneScreen", () => {
     screenSize.setPhone(true);
     const { unmount } = render(<Shows />);
     expect(screen.getByText("phone")).toBeTruthy();
-    expect(screenSize.listening()).toBe(1);
+    expect(screenSize.listening(PHONE_SCREEN)).toBe(1);
     unmount();
-    expect(screenSize.listening()).toBe(0);
+    expect(screenSize.listening(PHONE_SCREEN)).toBe(0);
   });
 
   it("is wide when rendered on a server", () => {

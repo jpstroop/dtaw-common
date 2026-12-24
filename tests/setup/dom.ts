@@ -11,7 +11,7 @@ afterEach(() => {
   cleanup();
   storage.refuse(undefined);
   storage.items.clear();
-  screenSize.setPhone(false);
+  screenSize.reset();
 });
 
 /** jsdom has no media queries; the stand-in's screen is wide until a test makes it a phone's. */

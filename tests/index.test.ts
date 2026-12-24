@@ -20,6 +20,7 @@ import { ThemeSwitch } from "../src/index";
 import { Toolbar } from "../src/index";
 import { unreadable } from "../src/index";
 import { useDesignStorage } from "../src/index";
+import { useMediaQuery } from "../src/index";
 import { usePhoneScreen } from "../src/index";
 import packageJson from "../package.json";
 
@@ -39,6 +40,7 @@ describe("the public API", () => {
       Toolbar,
       unreadable,
       useDesignStorage,
+      useMediaQuery,
       usePhoneScreen,
     ];
     expect(functions.every((part) => typeof part === "function")).toBe(true);
