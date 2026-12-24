@@ -33,7 +33,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 
 - `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch, the message bar, and `usePhoneScreen` for a phone's screen.
 - `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
-- `dtaw-common/tokens.css`: the shared colors, fonts, spacing and type sizes, with a dark and a light theme.
+- `dtaw-common/tokens.css`: the shared colors, fonts, spacing, type sizes and touch target size, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
 
 ## Use
@@ -77,7 +77,7 @@ export function App() {
 
 New asks about unsaved changes, then for a name, and opens the app's defaults under it, or its `blank` document when it gives one, such as an empty drawing where the app opens with a sample. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`, which resolves to whether it created the design: false when the user cancels at a name that's taken, or when it can't be saved, so the app can keep its own work. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on. The toolbar shows the dialogs for the questions these ask; an app that asks them without a toolbar on the page renders `<QuestionDialog storage={storage} />` instead.
 
-On a phone's screen, which `PHONE_SCREEN` (`"(max-width: 600px)"`) matches, the toolbar shows one row instead of its buttons: the open design's name with its unsaved mark, Save, and Menu. The row fills the width of its header, and the name stays on one line, cut short with an ellipsis when it doesn't fit. On a screen under 360 px wide the name takes a line of its own above the buttons. The row's buttons are 44 px tall, and so are the sheet's buttons and Autosave. Menu opens a full-screen sheet with the design's whole name and whether it is saved under its title, then New, Open, Save as, Rename, Delete, Autosave and the theme switch; choosing a file action closes it. Three props, ignored on wider screens, let an app add its own parts:
+On a phone's screen, which `PHONE_SCREEN` (`"(max-width: 600px)"`) matches, the toolbar shows one row instead of its buttons: the open design's name with its unsaved mark, Save, and Menu. The row fills the width of its header, and the name stays on one line, cut short with an ellipsis when it doesn't fit. On a screen under 360 px wide, which `NARROW_PHONE_SCREEN` (`"(max-width: 359px)"`) matches, the name takes a line of its own above the buttons. The row's buttons are at least 44 px tall and wide, and the sheet's buttons and Autosave at least 44 px tall. Menu opens a full-screen sheet with the design's whole name and whether it is saved under its title, then New, Open, Save as, Rename, Delete, Autosave and the theme switch; choosing a file action closes it. Three props, ignored on wider screens, let an app add its own parts:
 
 - `phoneName` takes the place of the plain name in the row, as `DesignStatus`'s `name` does. A `dtaw-open-name` there is cut short with an ellipsis, keeping an icon at its end, such as a rename pencil, in view; a `dtaw-input` in its place, such as the field for a new name, takes the room the buttons leave. A `dtaw-open-name` button and a `dtaw-input` are at least 44 px tall and wide.
 - `phoneRow` holds the app's own buttons, such as Undo and Redo, between Save and Menu.
@@ -111,6 +111,7 @@ return (
 - Fonts: `--sans` and `--mono`.
 - Spacing, smallest to largest: `--space-1` (2px) to `--space-9` (20px), in steps of 2px to 16px, then 20px.
 - Type sizes, smallest to largest: `--text-xs` (11px), `--text-sm` (12px), `--text-md` (13px), `--text-lg` (14px), `--text-xl` (18px) and `--text-2xl` (22px).
+- Touch size: `--touch-target` (44px), the smallest width and height of a touch target.
 
 Each interface color is written as `light-dark(light value, dark value)`, so it follows the `color-scheme` where it is used. `data-theme="dark"` or `data-theme="light"` on the `<html>` element sets the page's color scheme; without it the page follows the system's color scheme, and is dark when the system has no preference.
 
