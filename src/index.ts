@@ -31,6 +31,8 @@ export { QuestionDialog } from "./ui/dialog/QuestionDialog";
 export { FilePicker } from "./ui/file/FilePicker";
 export { unreadable } from "./ui/file/FilePicker";
 
+export { usePrintTitle } from "./ui/print/usePrintTitle";
+
 export { ThemeSwitch } from "./ui/theme/ThemeSwitch";
 export { THEME_SCRIPT } from "./ui/theme/theme";
 

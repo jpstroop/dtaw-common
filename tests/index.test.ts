@@ -22,6 +22,7 @@ import { unreadable } from "../src/index";
 import { useDesignStorage } from "../src/index";
 import { useMediaQuery } from "../src/index";
 import { usePhoneScreen } from "../src/index";
+import { usePrintTitle } from "../src/index";
 import packageJson from "../package.json";
 
 describe("the public API", () => {
@@ -42,6 +43,7 @@ describe("the public API", () => {
       useDesignStorage,
       useMediaQuery,
       usePhoneScreen,
+      usePrintTitle,
     ];
     expect(functions.every((part) => typeof part === "function")).toBe(true);
     expect(typeof localStorageArea.getItem).toBe("function");
