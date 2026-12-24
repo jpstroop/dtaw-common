@@ -10,6 +10,7 @@ import { DocumentError } from "../src/index";
 import { FilePicker } from "../src/index";
 import { localStorageArea } from "../src/index";
 import { MessageBar } from "../src/index";
+import { Modal } from "../src/index";
 import { NARROW_PHONE_SCREEN } from "../src/index";
 import { PHONE_SCREEN } from "../src/index";
 import { QuestionDialog } from "../src/index";
@@ -35,6 +36,7 @@ describe("the public API", () => {
       DocumentError,
       FilePicker,
       MessageBar,
+      Modal,
       QuestionDialog,
       RenameField,
       Segmented,

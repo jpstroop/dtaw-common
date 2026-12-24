@@ -9,7 +9,7 @@ const ROOT = import.meta.dirname;
 const DIST = resolve(ROOT, "dist");
 const RELEASE = resolve(DIST, "release");
 const PAGE_ROOT = "tests/e2e/page";
-const PAGES = ["index.html", "segmented.html"];
+const PAGES = ["index.html", "dialogs.html", "segmented.html"];
 const MAX_SOURCE_BYTES = 64 * 1024 * 1024;
 
 /**

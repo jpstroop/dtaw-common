@@ -49,7 +49,7 @@ export function NameDialog({
     <Modal
       className="dtaw-name-dialog dtaw-dialog-narrow"
       title={nameTitle(purpose, words)}
-      onCancel={onCancel}
+      onClose={onCancel}
     >
       <form
         className="dtaw-name-form"
