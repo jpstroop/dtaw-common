@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { localStorageArea } from "../../../src/ui/storage/localStorageArea";
-import { memoryStorage } from "../../support/memoryStorage";
+import { memoryStorage } from "../../../src/testing/memoryStorage";
 
 afterEach(() => {
   vi.unstubAllGlobals();

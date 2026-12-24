@@ -1,17 +1,18 @@
-import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
-import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { JSX } from "react";
+import { choose } from "../../../src/testing/dialogs";
+import { named } from "../../../src/testing/dialogs";
+import { savedNames } from "../../../src/testing/savedNames";
 import { browserStore } from "../../../src/ui/storage/browserStorage";
 import type { Asking } from "../../../src/ui/toolbar/AskingDialog";
 import { AskingDialog } from "../../../src/ui/toolbar/AskingDialog";
-import { pageStorage } from "../../support/pageStorage";
+import { pageStorage } from "../../../src/testing/setUpDom";
 import { APP } from "../../support/testApp";
 import { sized } from "../../support/testApp";
 import { useTestApp } from "../../support/useTestApp";
@@ -41,9 +42,7 @@ describe("AskingDialog", () => {
   it("names a new design, closing first", async () => {
     const idle = vi.fn<() => void>();
     render(<Asked asking={{ kind: "naming", purpose: "new" }} idle={idle} />);
-    const dialog = await screen.findByRole("dialog", { name: "New design" });
-    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Box" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+    await named("New design", "Box", "Create");
     expect(idle).toHaveBeenCalledOnce();
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Box");
@@ -60,11 +59,10 @@ describe("AskingDialog", () => {
     const { id } = await store.save({ name: "Box", text: sized(2) });
     const idle = vi.fn<() => void>();
     render(<Asked asking={{ kind: "deleting", id, name: "Box" }} idle={idle} />);
-    const dialog = await screen.findByRole("dialog", { name: "Delete design" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await choose("Delete design", "Delete");
     expect(idle).toHaveBeenCalledOnce();
     await waitFor(async () => {
-      expect(await store.list()).toEqual([]);
+      expect(await savedNames(store)).toEqual([]);
     });
   });
 });

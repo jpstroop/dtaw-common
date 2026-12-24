@@ -13,7 +13,7 @@ import { SAVE_PAUSE_MS } from "../../../src/core/design/saving";
 import { browserPreferences } from "../../../src/ui/storage/browserStorage";
 import { browserStore } from "../../../src/ui/storage/browserStorage";
 import { catchDownloads } from "../../support/downloads";
-import { memoryStorage } from "../../support/memoryStorage";
+import { memoryStorage } from "../../../src/testing/memoryStorage";
 import { APP } from "../../support/testApp";
 import type { Thing } from "../../support/testApp";
 import { sized } from "../../support/testApp";

@@ -8,8 +8,8 @@ import { indexKey } from "../../../src/core/store/browserStore";
 import type { DesignStore } from "../../../src/core/store/designStore";
 import { StoreError } from "../../../src/core/store/storeError";
 import { fixedClock } from "../../support/fixedClock";
-import { memoryStorage } from "../../support/memoryStorage";
-import type { MemoryStorage } from "../../support/memoryStorage";
+import { memoryStorage } from "../../../src/testing/memoryStorage";
+import type { MemoryStorage } from "../../../src/testing/memoryStorage";
 import { APP } from "../../support/testApp";
 import { WORDS } from "../../support/testApp";
 

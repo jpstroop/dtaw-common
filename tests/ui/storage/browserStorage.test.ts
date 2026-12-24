@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { StoreError } from "../../../src/core/store/storeError";
 import { browserPreferences } from "../../../src/ui/storage/browserStorage";
 import { browserStore } from "../../../src/ui/storage/browserStorage";
-import { memoryStorage } from "../../support/memoryStorage";
+import { memoryStorage } from "../../../src/testing/memoryStorage";
 import { APP } from "../../support/testApp";
 
 describe("browserStore", () => {
