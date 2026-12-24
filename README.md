@@ -245,11 +245,13 @@ These work in tests set up that way:
 
 Two more are for Playwright tests, and don't need `setUpDom`:
 
-- `titleRowFit(page, below)` measures the toolbar's row on a phone's screen, in CSS pixels. `below` is a selector for the element under the header. In the `TitleRowFit` it resolves to, `overflow`, `pageOverflow` and `overlap` are 0 when the row fits. It throws when the row, the header or the element is missing.
+- `titleRowFit(page, below)` measures the toolbar's row on a phone's screen, in CSS pixels. `below` is a selector for the element under the header. The row must be on the page before you measure, so set the phone's width, open the page and wait for `.dtaw-toolbar-row`. In the `TitleRowFit` it resolves to, `overflow`, `pageOverflow` and `overlap` are 0 when the row fits. It throws when the row, the header or the element is missing.
 - `setFont(page, selector, family)` sets `--sans` on the element that `selector` finds, to check the layout in a wider font. With `family` undefined it removes the setting.
 
 ```ts
 await page.setViewportSize({ width: 360, height: 800 });
+await page.goto("/");
+await expect(page.locator(".dtaw-toolbar-row")).toBeVisible();
 await setFont(page, "body", "monospace");
 expect(await titleRowFit(page, ".workspace")).toMatchObject({
   overflow: 0,
