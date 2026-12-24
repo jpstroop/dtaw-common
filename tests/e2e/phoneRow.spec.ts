@@ -141,7 +141,7 @@ for (const width of PHONE_WIDTHS) {
         expect(name.ending).toBe("ellipsis");
         expect(name.cut).toBe(true);
         expect(name.room).toBeGreaterThanOrEqual(USABLE_NAME_PX);
-        const pencil = await edges(page.getByTestId("pencil"));
+        const pencil = await edges(rename(page).locator("svg"));
         expect(inside(pencil, await edges(rename(page)))).toBe(true);
         expect(pencil.left).toBeGreaterThanOrEqual(name.textRight - ROUNDING_PX);
       });
@@ -163,7 +163,7 @@ for (const width of PHONE_WIDTHS) {
       });
 
       test("centers the pencil on the name", async ({ page }) => {
-        const pencil = await edges(page.getByTestId("pencil"));
+        const pencil = await edges(rename(page).locator("svg"));
         const text = await rename(page).evaluate((el) => {
           const range = document.createRange();
           range.selectNodeContents(el.firstChild ?? el);

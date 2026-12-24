@@ -6,7 +6,7 @@ import { Toolbar } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import { APP } from "../../support/testApp";
-import { RenameName } from "./RenameName";
+import { RenameField } from "../../../src/ui/status/RenameField";
 import type { Scenario } from "./scenario";
 
 function AppButton({ label }: { readonly label: string }): JSX.Element {
@@ -17,14 +17,17 @@ function AppButton({ label }: { readonly label: string }): JSX.Element {
   );
 }
 
-/** The toolbar and status in the README's header layout, showing the open design as `scenario`. */
+/**
+ * The toolbar and status in the README's header layout, showing the open design as `scenario`. The
+ * rename field comes from the working tree in both builds, since releases up to 0.8.1 have none.
+ */
 export function HeaderPage({ scenario }: { readonly scenario: Scenario }): JSX.Element {
   const [document, setDocument] = useState(APP.defaults);
   const stored = useDesignStorage({ app: APP, document, setDocument });
   const { themeOnly, ...shown } = scenario;
   const storage = { ...stored, ...shown };
   const phone = usePhoneScreen();
-  const name = <RenameName name={scenario.name} />;
+  const name = <RenameField name={scenario.name} words={APP.words} onRename={() => undefined} />;
   return (
     <header className="dtaw-header">
       <div className="dtaw-header-title">
