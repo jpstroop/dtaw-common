@@ -26,6 +26,8 @@ export { DesignStatus } from "./ui/status/DesignStatus";
 export { RenameField } from "./ui/status/RenameField";
 export { MessageBar } from "./ui/status/MessageBar";
 export type { StatusMessage } from "./ui/status/MessageBar";
+export { Modal } from "./ui/dialog/Modal";
+export type { ModalHint } from "./ui/dialog/Modal";
 export { QuestionDialog } from "./ui/dialog/QuestionDialog";
 export { FilePicker } from "./ui/file/FilePicker";
 export { unreadable } from "./ui/file/FilePicker";

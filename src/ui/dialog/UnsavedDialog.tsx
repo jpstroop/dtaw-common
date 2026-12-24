@@ -21,7 +21,7 @@ export function UnsavedDialog({ question }: { readonly question: UnsavedQuestion
     <Modal
       className="dtaw-unsaved-prompt dtaw-dialog-narrow"
       title="Unsaved changes"
-      onCancel={() => {
+      onClose={() => {
         answer("cancel");
       }}
     >
