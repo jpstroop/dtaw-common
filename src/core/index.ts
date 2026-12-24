@@ -5,5 +5,4 @@ export type { JSONValue } from "./json";
 export { asJSONValue } from "./json";
 export { isJSONArray } from "./json";
 export { isJSONObject } from "./json";
-export { isJSONValue } from "./json";
 export { designFileName } from "./name/fileName";

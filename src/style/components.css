@@ -321,10 +321,6 @@
   color: var(--ok);
 }
 
-.dtaw-level-warn {
-  color: var(--warn);
-}
-
 .dtaw-level-err {
   color: var(--err);
 }
