@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { DesignStorage } from "../storage/useDesignStorage";
 import type { SaveStatus } from "../../core/design/openState";
+import { Pencil } from "./Pencil";
 
 const STATUS: Readonly<Record<SaveStatus, string>> = {
   saved: "Saved",
@@ -31,20 +32,21 @@ function NamePlace({
   return (
     <span className="dtaw-name-place">
       {children}
-      <span className="dtaw-open-name dtaw-name-sizer" data-name={name} aria-hidden="true" />
+      <span className="dtaw-open-name dtaw-name-sizer" data-name={name} aria-hidden="true">
+        <Pencil />
+      </span>
     </span>
   );
 }
 
 /**
  * The open design's name, with a mark while it has unsaved changes, and whether it is saved.
- * `name` takes the place of the name's text, such as a button that renames the design when clicked.
+ * `name` takes the place of the name's text, such as a {@link RenameField}.
  * `showStatus` false leaves out whether it is saved.
  *
- * With the status shown, a `dtaw-input` given as `name` takes the place of a `dtaw-open-name` button
- * holding the open design's name and a 14 px wide `dtaw-icon`, and is as tall. In a
- * `dtaw-header-title` it widens to 18rem, or as far as there is room, and the status slides right to
- * make way. It is never narrower than the name, and nothing else moves when one replaces the other.
+ * With the status shown, a {@link RenameField}'s text field is as tall as the button it replaces and
+ * never narrower. In a `dtaw-header-title` it widens to 18rem, or as far as there is room, and the
+ * status slides right to make way. Nothing else moves when one replaces the other.
  *
  * The mark and the status share a line that keeps room for the widest of them, so the layout around
  * it stays put as the status changes.

@@ -13,6 +13,7 @@ import { MessageBar } from "../src/index";
 import { NARROW_PHONE_SCREEN } from "../src/index";
 import { PHONE_SCREEN } from "../src/index";
 import { QuestionDialog } from "../src/index";
+import { RenameField } from "../src/index";
 import { StoreError } from "../src/index";
 import { THEME_SCRIPT } from "../src/index";
 import { ThemeSwitch } from "../src/index";
@@ -32,6 +33,7 @@ describe("the public API", () => {
       FilePicker,
       MessageBar,
       QuestionDialog,
+      RenameField,
       StoreError,
       ThemeSwitch,
       Toolbar,
