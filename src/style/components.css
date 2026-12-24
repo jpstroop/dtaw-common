@@ -514,12 +514,6 @@ button.dtaw-open-name:focus-visible {
   content: attr(data-name);
 }
 
-.dtaw-name-sizer::after {
-  content: "";
-  flex: none;
-  width: 14px;
-}
-
 .dtaw-unsaved-mark {
   color: var(--blue);
   font-size: var(--text-xl);

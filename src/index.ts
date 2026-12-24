@@ -23,6 +23,7 @@ export { usePhoneScreen } from "./ui/screen/usePhoneScreen";
 export { NARROW_PHONE_SCREEN } from "./ui/screen/usePhoneScreen";
 export { PHONE_SCREEN } from "./ui/screen/usePhoneScreen";
 export { DesignStatus } from "./ui/status/DesignStatus";
+export { RenameField } from "./ui/status/RenameField";
 export { MessageBar } from "./ui/status/MessageBar";
 export type { StatusMessage } from "./ui/status/MessageBar";
 export { QuestionDialog } from "./ui/dialog/QuestionDialog";

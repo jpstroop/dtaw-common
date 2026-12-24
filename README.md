@@ -31,7 +31,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 
 ## Entry points
 
-- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch, the message bar, and `usePhoneScreen` for a phone's screen.
+- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the field that renames the open design, the theme switch, the message bar, and `usePhoneScreen` for a phone's screen.
 - `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing, type sizes and touch target size, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
@@ -73,13 +73,29 @@ export function App() {
 }
 ```
 
-`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a button that renames the design when clicked. The mark and whether it is saved share a line that keeps room for the widest status, so the header keeps its height as the status changes. While the status is shown, a `dtaw-input` given as `name` takes the place of a `dtaw-open-name` button that holds the open design's name and a 14 px wide `dtaw-icon`, as tall as the button and never narrower. When `DesignStatus` is directly inside a `dtaw-header-title`, the field widens to 18rem, or as far as there is room, and the mark and status slide right to make way; nothing else in the header moves. `showStatus={false}` leaves out whether it is saved. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"notSaved"`), any `problem`, and the actions, such as `storage.rename(name)` for renaming by clicking the name.
+`readBox` and `readBackup` are the app's own readers. The hook follows the document as it changes and calls `setDocument` to show the design it opens. `Toolbar` holds the file actions and their dialogs; `DesignStatus` shows the open design's name, a mark for unsaved changes and whether it is saved, and can go anywhere on the page. Its `name` prop takes the place of the plain name, such as a `RenameField`. The mark and whether it is saved share a line that keeps room for the widest status, so the header keeps its height as the status changes. `showStatus={false}` leaves out whether it is saved. Besides these, `storage` holds the open design's `name`, `id`, `unsaved` and `status` (`"saved"`, `"saving"` or `"notSaved"`), any `problem`, and the actions, such as `storage.rename(name)`.
+
+`RenameField` shows the open design's name as a button with a pencil. A click turns it into a text field: Enter or leaving the field calls `onRename` with the trimmed new name, Escape cancels, and an empty or unchanged name is ignored. The `key` closes the field when another design opens.
+
+```tsx
+const name = (
+  <RenameField
+    key={storage.id}
+    name={storage.name}
+    words={storage.words}
+    onRename={(renamed) => void storage.rename(renamed)}
+  />
+);
+return <DesignStatus storage={storage} name={name} />;
+```
+
+While the status is shown, the text field is as tall as the button and never narrower. When `DesignStatus` is directly inside a `dtaw-header-title`, the field widens to 18rem, or as far as there is room, and the mark and status slide right to make way; nothing else in the header moves.
 
 New asks about unsaved changes, then for a name, and opens the app's defaults under it, or its `blank` document when it gives one, such as an empty drawing where the app opens with a sample. An app that starts new designs its own way, such as with a wizard, passes `onNew` to the toolbar: New asks about unsaved changes, then calls `onNew`, and the app finishes with `storage.create(name, document)`, which resolves to whether it created the design: false when the user cancels at a name that's taken, or when it can't be saved, so the app can keep its own work. `storage.guard()` asks about unsaved changes anywhere else the app needs to, resolving to whether to go on. The toolbar shows the dialogs for the questions these ask; an app that asks them without a toolbar on the page renders `<QuestionDialog storage={storage} />` instead.
 
 On a phone's screen, which `PHONE_SCREEN` (`"(max-width: 600px)"`) matches, the toolbar shows one row instead of its buttons: the open design's name with its unsaved mark, Save, and Menu. The row fills the width of its header, and the name stays on one line, cut short with an ellipsis when it doesn't fit. On a screen under 360 px wide, which `NARROW_PHONE_SCREEN` (`"(max-width: 359px)"`) matches, the name takes a line of its own above the buttons. The row's buttons are at least 44 px tall and wide, and the sheet's buttons and Autosave at least 44 px tall. Menu opens a full-screen sheet with the design's whole name and whether it is saved under its title, then New, Open, Save as, Rename, Delete, Autosave and the theme switch; choosing a file action closes it. Three props, ignored on wider screens, let an app add its own parts:
 
-- `phoneName` takes the place of the plain name in the row, as `DesignStatus`'s `name` does. A `dtaw-open-name` there is cut short with an ellipsis, keeping an icon at its end, such as a rename pencil, in view; a `dtaw-input` in its place, such as the field for a new name, takes the room the buttons leave. A `dtaw-open-name` button and a `dtaw-input` are at least 44 px tall and wide.
+- `phoneName` takes the place of the plain name in the row, as `DesignStatus`'s `name` does. A `RenameField` there cuts the name short with an ellipsis, keeping the pencil in view, and its text field takes the room the buttons leave. Its button and text field are at least 44 px tall and wide.
 - `phoneRow` holds the app's own buttons, such as Undo and Redo, between Save and Menu.
 - `phoneMenu` is a function given a way to close the sheet, returning the app's own items for it, such as Help, after Autosave.
 
@@ -141,7 +157,7 @@ import "dtaw-common/components.css";
 - Form fields: `dtaw-field` stacks a `dtaw-label`, the control, a `dtaw-hint` and a `dtaw-problem`; `dtaw-field-row` puts a label, a slider and its value in three columns, with a hint or problem under them. `dtaw-input` is a text field or select, outlined in red with `aria-invalid="true"`. `dtaw-check` is a label around a checkbox.
 - Dialogs: a `<dialog class="dtaw-dialog">` holds a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button; `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
 - The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok` or `dtaw-level-err`.
-- Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; on a phone's screen `dtaw-toolbar-phone`, with a `dtaw-toolbar-row`, and the menu, a `dtaw-sheet` dialog holding `dtaw-sheet-items`; `dtaw-open-design`, with `dtaw-open-name` (also for a button that renames the design, given as `DesignStatus`'s `name`), a `dtaw-name-place` around that `name` while the status is shown, with a hidden `dtaw-name-sizer` that keeps the button's room for a field, `dtaw-unsaved-mark` and `dtaw-status`, which share a `dtaw-save-line` in a `dtaw-save-status` with a hidden `dtaw-save-sizer` for each status; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
+- Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; on a phone's screen `dtaw-toolbar-phone`, with a `dtaw-toolbar-row`, and the menu, a `dtaw-sheet` dialog holding `dtaw-sheet-items`; `dtaw-open-design`, with `dtaw-open-name` (also `RenameField`'s button), a `dtaw-name-place` around `DesignStatus`'s `name` while the status is shown, with a hidden `dtaw-name-sizer` that keeps the button's room for a field, `dtaw-unsaved-mark` and `dtaw-status`, which share a `dtaw-save-line` in a `dtaw-save-status` with a hidden `dtaw-save-sizer` for each status; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
 
 ## Development
 

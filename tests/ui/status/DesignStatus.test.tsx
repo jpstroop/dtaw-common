@@ -8,6 +8,8 @@ import { it } from "vitest";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { DesignStatus } from "../../../src/ui/status/DesignStatus";
+import { RenameField } from "../../../src/ui/status/RenameField";
+import { WORDS } from "../../support/testApp";
 import { useTestApp } from "../../support/useTestApp";
 
 function Status({ name }: { readonly name?: ReactNode | undefined }): JSX.Element {
@@ -118,6 +120,22 @@ describe("DesignStatus", () => {
     expect(sizer?.getAttribute("data-name")).toBe("Box");
     expect(sizer?.getAttribute("aria-hidden")).toBe("true");
     expect(screen.queryByText("Box")).toBeNull();
+  });
+
+  it("keeps room for the same pencil as the rename field's button", () => {
+    const { container } = render(
+      <DesignStatus
+        storage={{ name: "Box", unsaved: false, status: "saved" }}
+        name={<RenameField name="Box" words={WORDS} onRename={() => undefined} />}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Rename Box" });
+    const sizer = container.querySelector(".dtaw-name-sizer");
+    expect(sizer?.childNodes).toHaveLength(1);
+    expect(sizer?.firstElementChild?.outerHTML).toBe(button.lastElementChild?.outerHTML);
+    fireEvent.click(button);
+    const field = screen.getByRole("textbox", { name: "Design name" });
+    expect(field.nextElementSibling).toBe(sizer);
   });
 
   it("puts what the app gives straight in the row when it leaves out the status", () => {
