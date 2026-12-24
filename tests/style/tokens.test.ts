@@ -34,6 +34,7 @@ const BRAND: Readonly<Record<string, string>> = {
 const SIZES: ReadonlyArray<string> = [
   "sans",
   "mono",
+  "touch-target",
   ...Array.from({ length: 9 }, (_, step) => `space-${step + 1}`),
   ...["xs", "sm", "md", "lg", "xl", "2xl"].map((size) => `text-${size}`),
 ];
@@ -64,6 +65,10 @@ describe("the tokens", () => {
     for (const [name, value] of Object.entries(BRAND)) {
       expect(tokens.get(name)).toBe(value);
     }
+  });
+
+  it("make a touch target 44 px", () => {
+    expect(declared().get("touch-target")).toBe("44px");
   });
 
   it("are dark unless the html element or the system asks for light", () => {

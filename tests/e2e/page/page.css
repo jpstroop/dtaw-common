@@ -9,7 +9,3 @@ body {
 body * {
   letter-spacing: var(--test-letter-spacing, normal);
 }
-
-.dtaw-toolbar-row .dtaw-button {
-  min-width: 44px;
-}

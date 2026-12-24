@@ -10,6 +10,7 @@ import { DocumentError } from "../src/index";
 import { FilePicker } from "../src/index";
 import { localStorageArea } from "../src/index";
 import { MessageBar } from "../src/index";
+import { NARROW_PHONE_SCREEN } from "../src/index";
 import { PHONE_SCREEN } from "../src/index";
 import { QuestionDialog } from "../src/index";
 import { StoreError } from "../src/index";
@@ -42,6 +43,7 @@ describe("the public API", () => {
     expect(typeof localStorageArea.getItem).toBe("function");
     expect(THEME_SCRIPT).toContain("data-theme");
     expect(PHONE_SCREEN).toBe("(max-width: 600px)");
+    expect(NARROW_PHONE_SCREEN).toBe("(max-width: 359px)");
   });
 });
 

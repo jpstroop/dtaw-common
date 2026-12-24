@@ -1,5 +1,6 @@
 /*
- * Design tokens shared by the site and the tools: colors, fonts, spacing and type sizes.
+ * Design tokens shared by the site and the tools: colors, fonts, spacing, type sizes and the
+ * smallest width and height of a touch target.
  * Each interface color is light-dark(light value, dark value); the logo colors stay the same in
  * both themes. The theme is set by data-theme="dark" or data-theme="light" on the html element.
  * Without it the page follows the system's color scheme, and is dark when the system has no
@@ -49,6 +50,8 @@
   --text-lg: 14px;
   --text-xl: 18px;
   --text-2xl: 22px;
+
+  --touch-target: 44px;
 }
 
 @media (prefers-color-scheme: light) {

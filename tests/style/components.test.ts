@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { NARROW_PHONE_SCREEN } from "../../src/ui/screen/usePhoneScreen";
+import { PHONE_SCREEN } from "../../src/ui/screen/usePhoneScreen";
 
 function sheet(name: string): string {
   return readFileSync(resolve(import.meta.dirname, "../../src/style", name), "utf8").replace(
@@ -90,6 +92,30 @@ describe("the component styles", () => {
     expect(fonts.filter((value) => value !== "var(--sans)")).toEqual([]);
     expect(sizes.filter((value) => !/^var\(--text-[a-z0-9]+\)$/.test(value))).toEqual([]);
     expect(spaces.filter((value) => !/^(0|auto|var\(--space-[1-9]\))$/.test(value))).toEqual([]);
+  });
+
+  it("take the size of every touch target from the token", () => {
+    expect(CSS).not.toMatch(/\b44px\b/);
+    const targets = rules().flatMap(({ selector, declarations: all }) =>
+      all
+        .filter(([, value]) => value === "var(--touch-target)")
+        .map(([name]) => `${selector.replace(/\s+/g, " ")}: ${name}`),
+    );
+    expect(targets).toEqual([
+      ".dtaw-toolbar-row > .dtaw-open-design > button.dtaw-open-name: min-width",
+      ".dtaw-toolbar-row > .dtaw-open-design > button.dtaw-open-name: min-height",
+      ".dtaw-toolbar-row > .dtaw-open-design > .dtaw-input: min-width",
+      ".dtaw-toolbar-row > .dtaw-open-design > .dtaw-input: min-height",
+      ".dtaw-toolbar-row .dtaw-button, .dtaw-sheet .dtaw-button: min-height",
+      ".dtaw-toolbar-row .dtaw-button: min-width",
+      ".dtaw-sheet-items .dtaw-autosave: min-height",
+      ".dtaw-sheet-items .dtaw-icon-button: min-width",
+    ]);
+  });
+
+  it("change only at the widths of the phone's and the narrow phone's media queries", () => {
+    const queries = Array.from(CSS.matchAll(/@media\s+([^{]+?)\s*\{/g), (match) => match[1]);
+    expect(new Set(queries)).toEqual(new Set([PHONE_SCREEN, NARROW_PHONE_SCREEN]));
   });
 
   it("inset from the viewport's edges by the space tokens", () => {
