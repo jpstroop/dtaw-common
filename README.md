@@ -35,6 +35,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 - `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing, type sizes and touch target size, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
+- `dtaw-common/testing`: helpers for an app's own tests, described under [Testing](#testing). It needs `vitest` 4 or later and `@testing-library/react` 16 or later, both optional peer dependencies that npm doesn't install for you.
 
 ## Use
 
@@ -158,6 +159,43 @@ import "dtaw-common/components.css";
 - Dialogs: a `<dialog class="dtaw-dialog">` holds a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button; `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
 - The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok` or `dtaw-level-err`.
 - Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; on a phone's screen `dtaw-toolbar-phone`, with a `dtaw-toolbar-row`, and the menu, a `dtaw-sheet` dialog holding `dtaw-sheet-items`; `dtaw-open-design`, with `dtaw-open-name` (also `RenameField`'s button), a `dtaw-name-place` around `DesignStatus`'s `name` while the status is shown, with a hidden `dtaw-name-sizer` that keeps the button's room for a field, `dtaw-unsaved-mark` and `dtaw-status`, which share a `dtaw-save-line` in a `dtaw-save-status` with a hidden `dtaw-save-sizer` for each status; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
+
+## Testing
+
+`dtaw-common/testing` holds helpers for the tests of an app that uses this package. For tests that run in jsdom, call `setUpDom` once in a Vitest setup file:
+
+```ts
+import { setUpDom } from "dtaw-common/testing";
+
+setUpDom();
+```
+
+It replaces the page's local and session storage with in-memory ones, and stands in for modal dialogs, media queries and pointer capture. No media query matches until a test makes it. After each test it unmounts what was rendered, empties both storages and removes `data-theme` from the `<html>` element. Add stand-ins of the app's own after the call.
+
+These work in tests set up that way:
+
+- `choose(dialog, choice)` waits for the dialog with that title and presses its button named `choice`.
+- `named(dialog, name, submit)` waits for a dialog that asks for a name, types `name` and presses its button named `submit`.
+- `messageLine()` returns the message element in the page's `MessageBar`, and throws when there is none.
+- `savedNames(store)` resolves to the names of the designs in a `DesignStore`, in the order it lists them.
+- `mediaQuery(query, matches)` sets whether one media query matches for the rest of the test, leaving others as they were. It returns `change(matches)`, which tells the query's listeners, and `listeners()`, which counts them.
+- `pageStorage` is the page's local storage, with what is stored in the Map `pageStorage.items`. `pageStorage.refuse("QuotaExceededError", "writes")` makes every write throw that `DOMException`; without `"writes"`, reads throw too. `pageStorage.refuse(undefined)` makes it work again, as does the end of the test.
+- `memoryStorage()` returns a new storage of the same kind.
+
+Two more are for Playwright tests, and don't need `setUpDom`:
+
+- `titleRowFit(page, below)` measures the toolbar's row on a phone's screen, in CSS pixels. `below` is a selector for the element under the header. In the `TitleRowFit` it resolves to, `overflow`, `pageOverflow` and `overlap` are 0 when the row fits. It throws when the row, the header or the element is missing.
+- `setFont(page, selector, family)` sets `--sans` on the element that `selector` finds, to check the layout in a wider font. With `family` undefined it removes the setting.
+
+```ts
+await page.setViewportSize({ width: 360, height: 800 });
+await setFont(page, "body", "monospace");
+expect(await titleRowFit(page, ".workspace")).toMatchObject({
+  overflow: 0,
+  pageOverflow: 0,
+  overlap: 0,
+});
+```
 
 ## Development
 
