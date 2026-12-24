@@ -122,10 +122,11 @@ return (
 
 ```tsx
 const [open, setOpen] = useState(false);
-const close = () => setOpen(false);
+const show = () => flushSync(() => setOpen(true));
+const close = () => flushSync(() => setOpen(false));
 return (
   <>
-    <button type="button" className="dtaw-button" onClick={() => setOpen(true)}>
+    <button type="button" className="dtaw-button" onClick={show}>
       Help
     </button>
     <Modal
@@ -152,7 +153,7 @@ return (
 - `open` is true unless set, so a dialog can also be shown by rendering it and closed by removing it. Closing it with `open={false}` keeps its contents and returns focus to what had it before; removing it does neither.
 - `onClose` is called on Escape and, with `pressOutsideCloses`, on a press outside the dialog. The dialog closes only when the app closes it. When one dialog opens another, only the top one responds.
 
-Where a key press opens or closes a dialog with `open`, set the state inside `flushSync` from `react-dom`. Otherwise Firefox can leave out the focus ring after the mouse has been used.
+Where a key press opens or closes a dialog with `open`, set the state inside `flushSync` from `react-dom`, as above. Otherwise Firefox can leave out the focus ring after the mouse has been used.
 
 ## Theme and tokens
 
