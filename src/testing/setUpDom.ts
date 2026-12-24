@@ -19,7 +19,7 @@ function define(target: object, name: string, value: unknown): void {
  * - Local and session storage are in memory; Node's own would otherwise shadow jsdom's.
  * - Opening a dialog as a modal and closing it set and clear `open`.
  * - No media query matches until {@link mediaQuery} makes one match.
- * - Capturing a pointer does nothing.
+ * - Capturing a pointer and releasing it do nothing.
  *
  * After each test it unmounts what was rendered, lets saves that were waiting finish, empties both
  * storages, and takes the chosen theme off the page.
@@ -28,7 +28,9 @@ export function setUpDom(): void {
   define(window, "localStorage", pageStorage);
   define(window, "sessionStorage", sessionStorage);
   define(window, "matchMedia", unmatchedQuery);
-  define(Element.prototype, "setPointerCapture", () => undefined);
+  for (const method of ["setPointerCapture", "releasePointerCapture"]) {
+    define(Element.prototype, method, () => undefined);
+  }
   define(HTMLDialogElement.prototype, "showModal", function (this: HTMLDialogElement): void {
     this.open = true;
   });

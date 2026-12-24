@@ -37,12 +37,13 @@ describe("setUpDom", () => {
     expect(dialog.open).toBe(false);
   });
 
-  it("matches no media query, takes listeners, and lets pointers be captured", () => {
+  it("matches no media query, takes listeners, and lets pointers be captured and released", () => {
     const list = window.matchMedia("(pointer: coarse)");
     list.addEventListener("change", () => undefined);
     expect([list.media, list.matches]).toEqual(["(pointer: coarse)", false]);
     expect(() => {
       document.body.setPointerCapture(1);
+      document.body.releasePointerCapture(1);
     }).not.toThrow();
   });
 
