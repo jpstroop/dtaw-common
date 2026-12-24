@@ -121,6 +121,16 @@ describe("the component styles", () => {
     );
   });
 
+  it("widen the field that renames a design to 18rem, without counting it as the name's room", () => {
+    expect(rule(".dtaw-name-place:has(> .dtaw-input)")).toEqual(
+      expect.arrayContaining([
+        ["flex-grow", "1"],
+        ["min-width", "fit-content"],
+        ["max-width", "min(18rem, 100%)"],
+      ]),
+    );
+  });
+
   it("name every class with the dtaw- prefix", () => {
     const classes = Array.from(
       new Set(rules().flatMap(({ selector }) => selector.match(/\.[a-zA-Z][\w-]*/g) ?? [])),
@@ -174,6 +184,10 @@ describe("the component styles", () => {
       ".dtaw-autosave",
       ".dtaw-open-design",
       ".dtaw-open-name",
+      ".dtaw-name-place",
+      ".dtaw-name-place:has(> .dtaw-input)",
+      ".dtaw-name-place > .dtaw-input",
+      ".dtaw-name-sizer",
       ".dtaw-unsaved-mark",
       ".dtaw-status",
       ".dtaw-save-status",

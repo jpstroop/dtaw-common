@@ -103,6 +103,36 @@ describe("DesignStatus", () => {
     expect(mark.parentElement?.className).toBe("dtaw-open-design");
   });
 
+  it("keeps the name's room beside what the app gives, without repeating its text", () => {
+    render(
+      <DesignStatus
+        storage={{ name: "Box", unsaved: false, status: "saved" }}
+        name={<input type="text" aria-label="Design name" />}
+      />,
+    );
+    const place = screen.getByRole("textbox", { name: "Design name" }).parentElement;
+    expect(place?.className).toBe("dtaw-name-place");
+    expect(place?.parentElement?.className).toBe("dtaw-open-design");
+    const sizer = place?.lastElementChild;
+    expect(sizer?.className).toBe("dtaw-open-name dtaw-name-sizer");
+    expect(sizer?.getAttribute("data-name")).toBe("Box");
+    expect(sizer?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByText("Box")).toBeNull();
+  });
+
+  it("puts what the app gives straight in the row when it leaves out the status", () => {
+    const { container } = render(
+      <DesignStatus
+        storage={{ name: "Box", unsaved: false, status: "saved" }}
+        name={<input type="text" aria-label="Design name" />}
+        showStatus={false}
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Design name" });
+    expect(field.parentElement?.className).toBe("dtaw-open-design");
+    expect(container.querySelector(".dtaw-name-sizer")).toBeNull();
+  });
+
   it("shows what the app gives in place of the name", () => {
     render(<Status name={<button type="button">Rename me</button>} />);
     expect(screen.getByRole("button", { name: "Rename me" })).toBeTruthy();

@@ -45,15 +45,15 @@ export async function openHeader(
   await expect(page.getByRole("button", { name: `Rename ${scenario.name}` })).toBeVisible();
 }
 
-/** The phone row's button that shows the open design's name and renames it. */
+/** The header's button that shows the open design's name and renames it. */
 export function rename(page: Page): Locator {
-  return page.locator(".dtaw-toolbar-row").getByRole("button", { name: /^Rename / });
+  return page.locator("header").getByRole("button", { name: /^Rename / });
 }
 
 /** Clicks {@link rename}'s button and returns the field that takes its place. */
 export async function openField(page: Page): Promise<Locator> {
   await rename(page).click();
-  const field = page.locator(".dtaw-toolbar-row").getByRole("textbox", { name: "Design name" });
+  const field = page.locator("header").getByRole("textbox", { name: "Design name" });
   await expect(field).toBeVisible();
   return field;
 }

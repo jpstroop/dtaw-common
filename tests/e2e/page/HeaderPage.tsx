@@ -21,7 +21,8 @@ function AppButton({ label }: { readonly label: string }): JSX.Element {
 export function HeaderPage({ scenario }: { readonly scenario: Scenario }): JSX.Element {
   const [document, setDocument] = useState(APP.defaults);
   const stored = useDesignStorage({ app: APP, document, setDocument });
-  const storage = { ...stored, ...scenario };
+  const { themeOnly, ...shown } = scenario;
+  const storage = { ...stored, ...shown };
   const phone = usePhoneScreen();
   const name = <RenameName name={scenario.name} />;
   return (
@@ -31,18 +32,20 @@ export function HeaderPage({ scenario }: { readonly scenario: Scenario }): JSX.E
         {!phone && <DesignStatus storage={storage} name={name} />}
       </div>
       <div className="dtaw-header-actions">
-        <Toolbar
-          storage={storage}
-          phoneName={name}
-          phoneRow={
-            <>
-              <AppButton label="Undo" />
-              <AppButton label="Redo" />
-            </>
-          }
-          phoneMenu={() => <AppButton label="Help" />}
-        />
-        {!phone && <AppButton label="Help" />}
+        {(phone || !themeOnly) && (
+          <Toolbar
+            storage={storage}
+            phoneName={name}
+            phoneRow={
+              <>
+                <AppButton label="Undo" />
+                <AppButton label="Redo" />
+              </>
+            }
+            phoneMenu={() => <AppButton label="Help" />}
+          />
+        )}
+        {!phone && !themeOnly && <AppButton label="Help" />}
         {!phone && <ThemeSwitch />}
       </div>
     </header>
