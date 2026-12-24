@@ -1,3 +1,4 @@
+export { DocumentError } from "./app/documentError";
 export { attempt } from "./attempt";
 export type { JSONArray } from "./json";
 export type { JSONObject } from "./json";

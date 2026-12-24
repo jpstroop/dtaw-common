@@ -207,4 +207,16 @@ describe("OpenDialog", () => {
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it("stays open when Escape cancels a delete or a file chooser closes with nothing picked", async () => {
+    await store().save({ name: "Box", text: sized(2) });
+    const { onClose, dialog } = await shown();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete “Box”" }));
+    const asking = screen.getByRole("dialog", { name: "Delete design" });
+    fireEvent(asking, new Event("cancel", { cancelable: true }));
+    expect(screen.queryByRole("dialog", { name: "Delete design" })).toBeNull();
+    fireEvent(screen.getByLabelText("Open file…"), new Event("cancel", { bubbles: true }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog.isConnected).toBe(true);
+  });
 });
