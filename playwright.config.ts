@@ -1,7 +1,9 @@
 import { defineConfig } from "@playwright/test";
 import { devices } from "@playwright/test";
 
-const ORIGIN = "http://localhost:5176";
+const HOST = "127.0.0.1";
+const PORT = 5176;
+const ORIGIN = `http://${HOST}:${PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -17,8 +19,7 @@ export default defineConfig({
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
   ],
   webServer: {
-    command:
-      "npm run e2e:build && npx vite preview --config vite.e2e.config.ts --port 5176 --strictPort",
+    command: `npm run e2e:build && npx vite preview --config vite.e2e.config.ts --host ${HOST} --port ${PORT} --strictPort`,
     url: `${ORIGIN}/current/`,
     reuseExistingServer: false,
   },
