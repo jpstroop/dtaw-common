@@ -28,7 +28,7 @@ export interface TitleRowFit {
  * Measures the title row in the page this runs in, with the element that `below` finds under the
  * header. It throws when any of them is missing.
  */
-export function measureTitleRow(below: string): TitleRowFit {
+function measureTitleRow(below: string): TitleRowFit {
   const find = (selector: string): Element => {
     const found = document.querySelector(selector);
     if (found === null) throw new Error(`The page has no ${selector}.`);

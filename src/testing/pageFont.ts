@@ -8,7 +8,7 @@ export interface FontSetting {
 }
 
 /** Sets the font in the page this runs in. It throws when nothing matches the selector. */
-export function applyFont({ selector, family }: FontSetting): void {
+function applyFont({ selector, family }: FontSetting): void {
   const part = document.querySelector<HTMLElement>(selector);
   if (part === null) throw new Error(`The page has no ${selector}.`);
   part.style.setProperty("--sans", family ?? "");
