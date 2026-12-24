@@ -75,8 +75,8 @@ function MenuSheet({
  * The toolbar on a phone's screen: one row with the open design's name, cut short to fit, and its
  * unsaved mark, Save, the app's own buttons and Menu, which opens a sheet with the open design's
  * whole name and whether it is saved, the other file actions, Autosave, the app's own items and the
- * theme switch. Choosing a file action closes the sheet. Under 360 px wide the name takes a line of
- * its own above the buttons.
+ * theme switch. Choosing a file action closes the sheet. On a screen that matches
+ * `NARROW_PHONE_SCREEN` the name takes a line of its own above the buttons.
  */
 export function PhoneToolbar({
   storage,

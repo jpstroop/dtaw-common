@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { NARROW_PHONE_SCREEN } from "../../../src/ui/screen/usePhoneScreen";
 import { PHONE_SCREEN } from "../../../src/ui/screen/usePhoneScreen";
 import { usePhoneScreen } from "../../../src/ui/screen/usePhoneScreen";
 import { screenSize } from "../../support/screenSize";
@@ -17,6 +18,10 @@ function Shows(): JSX.Element {
 describe("usePhoneScreen", () => {
   it("matches screens up to 600 px wide", () => {
     expect(PHONE_SCREEN).toBe("(max-width: 600px)");
+  });
+
+  it("counts a phone as narrow under 360 px wide", () => {
+    expect(NARROW_PHONE_SCREEN).toBe("(max-width: 359px)");
   });
 
   it("follows the screen as it narrows to a phone's and widens again", () => {
