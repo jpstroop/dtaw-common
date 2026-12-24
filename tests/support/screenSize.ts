@@ -10,37 +10,51 @@ export interface StandInQuery {
 export interface ScreenSize {
   /** Stands in for `window.matchMedia`. */
   readonly matchMedia: (media: string) => StandInQuery;
+  /** Makes the query match or not, telling its listeners when that changes. */
+  readonly setMatching: (media: string, matches: boolean) => void;
   /** Makes the screen a phone's, or a wider one, telling the listeners when that changes. */
   readonly setPhone: (phone: boolean) => void;
-  /** How many listeners are following the screen's size. */
-  readonly listening: () => number;
+  /** How many listeners are following the query. */
+  readonly listening: (media: string) => number;
+  /** Makes every query stop matching, telling the listeners of each that did. */
+  readonly reset: () => void;
 }
 
 function standInScreen(phoneQuery: string): ScreenSize {
-  let phone = false;
-  const listeners = new Set<() => void>();
+  const matching = new Set<string>();
+  const listeners = new Map<string, ReadonlySet<() => void>>();
+  const following = (media: string): ReadonlySet<() => void> => listeners.get(media) ?? new Set();
+  const setMatching = (media: string, matches: boolean): void => {
+    if (matches === matching.has(media)) return;
+    if (matches) matching.add(media);
+    else matching.delete(media);
+    for (const listener of following(media)) listener();
+  };
   return {
     matchMedia: (media) => ({
       media,
-      matches: phone && media === phoneQuery,
+      matches: matching.has(media),
       addEventListener: (_type, listener): void => {
-        listeners.add(listener);
+        listeners.set(media, new Set([...following(media), listener]));
       },
       removeEventListener: (_type, listener): void => {
-        listeners.delete(listener);
+        listeners.set(media, new Set([...following(media)].filter((other) => other !== listener)));
       },
     }),
-    setPhone: (next): void => {
-      if (next === phone) return;
-      phone = next;
-      for (const listener of [...listeners]) listener();
+    setMatching,
+    setPhone: (phone): void => {
+      setMatching(phoneQuery, phone);
     },
-    listening: () => listeners.size,
+    listening: (media) => following(media).size,
+    reset: (): void => {
+      for (const media of [...matching]) setMatching(media, false);
+    },
   };
 }
 
 /**
  * jsdom has no media queries: this stands in for them on a wide screen, which `setPhone` narrows
- * to a phone's, which `(max-width: 600px)` matches. No other query matches.
+ * to a phone's, which `(max-width: 600px)` matches. Any other query matches only once
+ * `setMatching` makes it.
  */
 export const screenSize = standInScreen("(max-width: 600px)");

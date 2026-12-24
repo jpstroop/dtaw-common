@@ -20,6 +20,7 @@ export type { UnsavedQuestion } from "./core/design/question";
 export { Toolbar } from "./ui/toolbar/Toolbar";
 export type { PhoneItems } from "./ui/toolbar/PhoneToolbar";
 export { usePhoneScreen } from "./ui/screen/usePhoneScreen";
+export { useMediaQuery } from "./ui/screen/useMediaQuery";
 export { NARROW_PHONE_SCREEN } from "./ui/screen/usePhoneScreen";
 export { PHONE_SCREEN } from "./ui/screen/usePhoneScreen";
 export { DesignStatus } from "./ui/status/DesignStatus";
@@ -31,6 +32,10 @@ export type { ModalHint } from "./ui/dialog/Modal";
 export { QuestionDialog } from "./ui/dialog/QuestionDialog";
 export { FilePicker } from "./ui/file/FilePicker";
 export { unreadable } from "./ui/file/FilePicker";
+
+export { Segmented } from "./ui/control/Segmented";
+export type { Segment } from "./ui/control/Segmented";
+export { usePrintTitle } from "./ui/print/usePrintTitle";
 
 export { ThemeSwitch } from "./ui/theme/ThemeSwitch";
 export { THEME_SCRIPT } from "./ui/theme/theme";

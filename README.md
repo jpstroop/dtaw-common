@@ -31,14 +31,14 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 
 ## Entry points
 
-- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the field that renames the open design, the theme switch, the message bar, `Modal` for an app's own dialogs, and `usePhoneScreen` for a phone's screen.
-- `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
+- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the field that renames the open design, the theme switch, the message bar, `Modal` for an app's own dialogs, `Segmented` for a row of choices, and the hooks `usePrintTitle`, `useMediaQuery` and `usePhoneScreen`.
+- `dtaw-common/core`: helpers with no React, for an app's pure core: the `DocumentError` an app's readers throw, `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing, type sizes and touch target size, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
 
 ## Use
 
-Describe the app's document: what the app calls it, how to write it as text and read it back, the backup format, and the document a new design starts from. `parse` throws a `DocumentError` whose message tells the user what's wrong; anything else it throws, such as a `SyntaxError` from `JSON.parse` that it doesn't turn into a `DocumentError`, is treated as a bug and not shown to the user.
+Describe the app's document: what the app calls it, how to write it as text and read it back, the backup format, and the document a new design starts from. `parse` throws a `DocumentError` whose message tells the user what's wrong; anything else it throws, such as a `SyntaxError` from `JSON.parse` that it doesn't turn into a `DocumentError`, is treated as a bug and not shown to the user. An app's pure core can import `DocumentError` from `dtaw-common/core`; it is the same class. A subclass can hold more, such as the field at fault, but the user sees only its `message`.
 
 ```tsx
 import { useState } from "react";
@@ -99,7 +99,7 @@ On a phone's screen, which `PHONE_SCREEN` (`"(max-width: 600px)"`) matches, the 
 - `phoneRow` holds the app's own buttons, such as Undo and Redo, between Save and Menu.
 - `phoneMenu` is a function given a way to close the sheet, returning the app's own items for it, such as Help, after Autosave.
 
-`usePhoneScreen()` is true while the screen matches `PHONE_SCREEN`, so an app can leave out what the toolbar shows there instead, such as its own `DesignStatus`, Help and theme switch:
+`useMediaQuery(query)` is true while a media query matches, such as `"(pointer: coarse)"`, and false when rendered on a server. `usePhoneScreen()` is the same for `PHONE_SCREEN`, so an app can leave out what the toolbar shows there instead, such as its own `DesignStatus`, Help and theme switch:
 
 ```tsx
 const phone = usePhoneScreen();
@@ -155,6 +155,30 @@ return (
 
 Where a key press opens or closes a dialog with `open`, set the state inside `flushSync` from `react-dom`, as above. Otherwise Firefox can leave out the focus ring after the mouse has been used.
 
+`Segmented` is a row of buttons for choosing one of several values:
+
+```tsx
+const SIDES: ReadonlyArray<Segment<"one" | "two">> = [
+  { value: "one", label: "One-sided", title: "Shape the left side only" },
+  { value: "two", label: "Two-sided" },
+];
+
+<Segmented
+  label="Sides"
+  choices={SIDES}
+  value={sides}
+  onChange={(choice) => setSides(choice.value)}
+/>;
+```
+
+- `label` names the group for screen readers and isn't shown.
+- `choices` can hold fields of the app's own besides `value`, `label` and the optional `title`, which is shown on hover.
+- `onChange` is given the whole choice. A click on the choice already chosen calls it too.
+
+The group is one tab stop. The arrow keys move to the next or previous choice and choose it, wrapping around at the ends.
+
+`usePrintTitle(title)` changes the page's title to `title` while it prints, so a saved PDF is named for the design, then puts back the title it had.
+
 ## Theme and tokens
 
 `tokens.css` defines CSS custom properties on the page's root:
@@ -190,7 +214,7 @@ import "dtaw-common/components.css";
 - Header: `dtaw-header` holds a `dtaw-header-title`, with the page's `<h1>` and the open design, and `dtaw-header-actions`.
 - Panels: `dtaw-panel`, with a `dtaw-heading`.
 - Buttons: `dtaw-button`, grayed out when disabled; add `dtaw-button-primary` for the main action, or `dtaw-icon-button` for a square button holding only an icon (an `<svg class="dtaw-icon">`).
-- Segmented choices: a `dtaw-segmented` row of `dtaw-segment` buttons, with `role="radio"` and `aria-checked` (or `aria-pressed`) marking the one chosen.
+- Segmented choices: `Segmented` renders a `dtaw-segmented` row, with `role="radiogroup"`, of `dtaw-segment` buttons, with `role="radio"` and `aria-checked` marking the one chosen. In a tool's own markup, `aria-pressed` can mark it instead.
 - Form fields: `dtaw-field` stacks a `dtaw-label`, the control, a `dtaw-hint` and a `dtaw-problem`; `dtaw-field-row` puts a label, a slider and its value in three columns, with a hint or problem under them. `dtaw-input` is a text field or select, outlined in red with `aria-invalid="true"`. `dtaw-check` is a label around a checkbox.
 - Dialogs: `Modal` renders a `<dialog class="dtaw-dialog">` holding a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button, then any hint as a `dtaw-hint`. Among its contents, `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
 - The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok` or `dtaw-level-err`.
@@ -207,7 +231,7 @@ npm run gates
 
 - `npm test`: the tests.
 - `npm run gates`: formatting, lint, type check, and the tests with 100% coverage.
-- `npm run e2e`: checks of the header's layout and the dialogs in Chrome, WebKit and Firefox (install Chrome, and run `npx playwright install webkit firefox` once first). Above 600 px the header must match the latest release tag's, so the clone needs its tags, and a deliberate change there fails until it's released.
+- `npm run e2e`: checks of the header's layout, the dialogs and the segmented control in Chrome, WebKit and Firefox (install Chrome, and run `npx playwright install webkit firefox` once first). Above 600 px the header must match the latest release tag's, so the clone needs its tags, and a deliberate change there fails until it's released.
 - `npm run build:lib`: the package in `lib/`.
 
 ## License

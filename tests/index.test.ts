@@ -15,13 +15,16 @@ import { NARROW_PHONE_SCREEN } from "../src/index";
 import { PHONE_SCREEN } from "../src/index";
 import { QuestionDialog } from "../src/index";
 import { RenameField } from "../src/index";
+import { Segmented } from "../src/index";
 import { StoreError } from "../src/index";
 import { THEME_SCRIPT } from "../src/index";
 import { ThemeSwitch } from "../src/index";
 import { Toolbar } from "../src/index";
 import { unreadable } from "../src/index";
 import { useDesignStorage } from "../src/index";
+import { useMediaQuery } from "../src/index";
 import { usePhoneScreen } from "../src/index";
+import { usePrintTitle } from "../src/index";
 import packageJson from "../package.json";
 
 describe("the public API", () => {
@@ -36,12 +39,15 @@ describe("the public API", () => {
       Modal,
       QuestionDialog,
       RenameField,
+      Segmented,
       StoreError,
       ThemeSwitch,
       Toolbar,
       unreadable,
       useDesignStorage,
+      useMediaQuery,
       usePhoneScreen,
+      usePrintTitle,
     ];
     expect(functions.every((part) => typeof part === "function")).toBe(true);
     expect(typeof localStorageArea.getItem).toBe("function");
