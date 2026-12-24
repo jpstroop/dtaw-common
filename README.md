@@ -31,7 +31,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 
 ## Entry points
 
-- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the field that renames the open design, the theme switch, the message bar, and `usePhoneScreen` for a phone's screen.
+- `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the field that renames the open design, the theme switch, the message bar, `Modal` for an app's own dialogs, and `usePhoneScreen` for a phone's screen.
 - `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing, type sizes and touch target size, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
@@ -118,6 +118,42 @@ return (
 );
 ```
 
+`Modal` is a modal dialog for the app's own use:
+
+```tsx
+const [open, setOpen] = useState(false);
+const close = () => setOpen(false);
+return (
+  <>
+    <button type="button" className="dtaw-button" onClick={() => setOpen(true)}>
+      Help
+    </button>
+    <Modal
+      className="dtaw-dialog-narrow"
+      title="Help"
+      head={
+        <button type="button" className="dtaw-button" onClick={close}>
+          Close
+        </button>
+      }
+      open={open}
+      pressOutsideCloses
+      onClose={close}
+    >
+      <p className="dtaw-dialog-text">Sizes are in inches.</p>
+    </Modal>
+  </>
+);
+```
+
+- `className` is required: `dtaw-dialog-narrow`, `dtaw-dialog-wide` or a class of the app's own.
+- `title` is the dialog's heading, and `head` goes beside it. For a dialog with no heading, give `labelledBy` instead: the id of the element among its contents that names it.
+- `hint`, a `ModalHint` such as `{ text: "Pick a size to start.", describes: true }`, is a line above the contents. `describes` sets whether it is also the dialog's accessible description.
+- `open` is true unless set, so a dialog can also be shown by rendering it and closed by removing it. Closing it with `open={false}` keeps its contents and returns focus to what had it before; removing it does neither.
+- `onClose` is called on Escape and, with `pressOutsideCloses`, on a press outside the dialog. The dialog closes only when the app closes it. When one dialog opens another, only the top one responds.
+
+Where a key press opens or closes a dialog with `open`, set the state inside `flushSync` from `react-dom`. Otherwise Firefox can leave out the focus ring after the mouse has been used.
+
 ## Theme and tokens
 
 `tokens.css` defines CSS custom properties on the page's root:
@@ -155,7 +191,7 @@ import "dtaw-common/components.css";
 - Buttons: `dtaw-button`, grayed out when disabled; add `dtaw-button-primary` for the main action, or `dtaw-icon-button` for a square button holding only an icon (an `<svg class="dtaw-icon">`).
 - Segmented choices: a `dtaw-segmented` row of `dtaw-segment` buttons, with `role="radio"` and `aria-checked` (or `aria-pressed`) marking the one chosen.
 - Form fields: `dtaw-field` stacks a `dtaw-label`, the control, a `dtaw-hint` and a `dtaw-problem`; `dtaw-field-row` puts a label, a slider and its value in three columns, with a hint or problem under them. `dtaw-input` is a text field or select, outlined in red with `aria-invalid="true"`. `dtaw-check` is a label around a checkbox.
-- Dialogs: a `<dialog class="dtaw-dialog">` holds a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button; `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
+- Dialogs: `Modal` renders a `<dialog class="dtaw-dialog">` holding a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button, then any hint as a `dtaw-hint`. Among its contents, `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
 - The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok` or `dtaw-level-err`.
 - Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; on a phone's screen `dtaw-toolbar-phone`, with a `dtaw-toolbar-row`, and the menu, a `dtaw-sheet` dialog holding `dtaw-sheet-items`; `dtaw-open-design`, with `dtaw-open-name` (also `RenameField`'s button), a `dtaw-name-place` around `DesignStatus`'s `name` while the status is shown, with a hidden `dtaw-name-sizer` that keeps the button's room for a field, `dtaw-unsaved-mark` and `dtaw-status`, which share a `dtaw-save-line` in a `dtaw-save-status` with a hidden `dtaw-save-sizer` for each status; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
 
@@ -170,7 +206,7 @@ npm run gates
 
 - `npm test`: the tests.
 - `npm run gates`: formatting, lint, type check, and the tests with 100% coverage.
-- `npm run e2e`: checks of the header's layout in Chrome, WebKit and Firefox (install Chrome, and run `npx playwright install webkit firefox` once first). Above 600 px the header must match the latest release tag's, so the clone needs its tags, and a deliberate change there fails until it's released.
+- `npm run e2e`: checks of the header's layout and the dialogs in Chrome, WebKit and Firefox (install Chrome, and run `npx playwright install webkit firefox` once first). Above 600 px the header must match the latest release tag's, so the clone needs its tags, and a deliberate change there fails until it's released.
 - `npm run build:lib`: the package in `lib/`.
 
 ## License
