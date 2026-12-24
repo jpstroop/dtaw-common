@@ -9,7 +9,6 @@ import { attempt } from "../../src/core/index";
 import { designFileName } from "../../src/core/index";
 import { isJSONArray } from "../../src/core/index";
 import { isJSONObject } from "../../src/core/index";
-import { isJSONValue } from "../../src/core/index";
 
 const ENTRY = resolve(import.meta.dirname, "../../src/core/index.ts");
 const IMPORT = /(?:\bfrom|\bimport\s*\(?)\s*["'`]([^"'`]+)["'`]/g;
@@ -43,7 +42,6 @@ describe("the core entry point", () => {
       designFileName,
       isJSONArray,
       isJSONObject,
-      isJSONValue,
     ];
     expect(functions.every((part) => typeof part === "function")).toBe(true);
   });

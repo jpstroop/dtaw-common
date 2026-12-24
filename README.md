@@ -32,7 +32,7 @@ Apps list `dtaw-common` as a peer dependency, so the page that hosts them suppli
 ## Entry points
 
 - `dtaw-common`: the React parts: saving, the toolbar and its dialogs, the theme switch, the message bar, and `usePhoneScreen` for a phone's screen.
-- `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONValue`, `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
+- `dtaw-common/core`: helpers with no React, for an app's pure core: `attempt`, which returns an expected kind of error instead of throwing it, and the JSON types `JSONValue`, `JSONObject` and `JSONArray` with their checks `isJSONObject`, `isJSONArray` and `asJSONValue`. `designFileName(name, fallback)` returns the file name Download gives a design: `Blanket chest (2)` becomes `blanket-chest-2.json`. A name with no letters or digits it can use, such as one in Japanese, becomes `fallback` plus `.json`; Download passes the app's `namespace`.
 - `dtaw-common/tokens.css`: the shared colors, fonts, spacing and type sizes, with a dark and a light theme.
 - `dtaw-common/components.css`: styles for the shared components, and for a tool's own parts that look the same.
 
@@ -139,7 +139,7 @@ import "dtaw-common/components.css";
 - Segmented choices: a `dtaw-segmented` row of `dtaw-segment` buttons, with `role="radio"` and `aria-checked` (or `aria-pressed`) marking the one chosen.
 - Form fields: `dtaw-field` stacks a `dtaw-label`, the control, a `dtaw-hint` and a `dtaw-problem`; `dtaw-field-row` puts a label, a slider and its value in three columns, with a hint or problem under them. `dtaw-input` is a text field or select, outlined in red with `aria-invalid="true"`. `dtaw-check` is a label around a checkbox.
 - Dialogs: a `<dialog class="dtaw-dialog">` holds a `dtaw-dialog-body`, which starts with a `dtaw-dialog-head` holding a `dtaw-dialog-title` and any close button; `dtaw-dialog-text` is a paragraph and `dtaw-dialog-buttons` a row of buttons. `dtaw-dialog-narrow` and `dtaw-dialog-wide` change the width. On a small screen any dialog that isn't narrow fills it.
-- The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok`, `dtaw-level-warn` or `dtaw-level-err`.
+- The message bar: `dtaw-message-bar`, holding a `dtaw-message` with `dtaw-level-ok` or `dtaw-level-err`.
 - Saving: `dtaw-toolbar`, `dtaw-toolbar-buttons` and `dtaw-autosave`; on a phone's screen `dtaw-toolbar-phone`, with a `dtaw-toolbar-row`, and the menu, a `dtaw-sheet` dialog holding `dtaw-sheet-items`; `dtaw-open-design`, with `dtaw-open-name` (also for a button that renames the design, given as `DesignStatus`'s `name`), a `dtaw-name-place` around that `name` while the status is shown, with a hidden `dtaw-name-sizer` that keeps the button's room for a field, `dtaw-unsaved-mark` and `dtaw-status`, which share a `dtaw-save-line` in a `dtaw-save-status` with a hidden `dtaw-save-sizer` for each status; and in the Open dialog `dtaw-saved-list`, `dtaw-saved-item`, `dtaw-saved-name`, `dtaw-saved-time`, `dtaw-empty` and `dtaw-note`.
 
 ## Development

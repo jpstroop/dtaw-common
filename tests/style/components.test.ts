@@ -169,6 +169,8 @@ describe("the component styles", () => {
       ".dtaw-dialog-buttons",
       ".dtaw-message-bar",
       ".dtaw-message",
+      ".dtaw-level-ok",
+      ".dtaw-level-err",
       ".dtaw-toolbar",
       ".dtaw-toolbar-buttons",
       ".dtaw-toolbar-phone",
