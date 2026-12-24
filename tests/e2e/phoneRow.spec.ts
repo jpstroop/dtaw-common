@@ -22,6 +22,9 @@ const USABLE_NAME_PX = 32;
 /** Rounding allowed between the edges of neighboring boxes, in CSS pixels. */
 const ROUNDING_PX = 0.5;
 
+/** The floating-point error allowed in a measured size, in CSS pixels. */
+const MEASURING_PX = 0.01;
+
 /** How far the pencil's middle may be from the name's, in CSS pixels. */
 const CENTERING_PX = 1;
 
@@ -93,8 +96,9 @@ async function expectNoSidewaysScroll(page: Page): Promise<void> {
 
 async function expectTarget(target: Locator): Promise<void> {
   const { left, top, right, bottom } = await edges(target);
-  expect(right - left, `width of ${target.toString()}`).toBeGreaterThanOrEqual(TARGET_PX);
-  expect(bottom - top, `height of ${target.toString()}`).toBeGreaterThanOrEqual(TARGET_PX);
+  const least = TARGET_PX - MEASURING_PX;
+  expect(right - left, `width of ${target.toString()}`).toBeGreaterThanOrEqual(least);
+  expect(bottom - top, `height of ${target.toString()}`).toBeGreaterThanOrEqual(least);
 }
 
 for (const width of PHONE_WIDTHS) {
@@ -173,6 +177,15 @@ for (const width of PHONE_WIDTHS) {
       test("gives a one-letter name a 44 px target", async ({ page }) => {
         await openHeader(page, { name: "I", status: "notSaved", unsaved: true });
         await expectTarget(rename(page));
+      });
+
+      test("gives a one-letter button in the row a 44 px target", async ({ page }) => {
+        const undo = (await rowButtons(page))[1];
+        if (undo === undefined) throw new Error("The row has no second button.");
+        await undo.evaluate((el) => {
+          el.textContent = "I";
+        });
+        await expectTarget(row(page).getByRole("button", { name: "I", exact: true }));
       });
 
       test("gives everything in the row and the sheet 44 px targets", async ({ page }) => {
