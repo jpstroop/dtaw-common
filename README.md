@@ -231,7 +231,11 @@ import { setUpDom } from "dtaw-common/testing";
 setUpDom();
 ```
 
-It replaces the page's local and session storage with in-memory ones, and stands in for modal dialogs, media queries and pointer capture. No media query matches until a test makes it. After each test it unmounts what was rendered, empties both storages and removes `data-theme` from the `<html>` element. Add stand-ins of the app's own after the call.
+It replaces the page's local and session storage with in-memory ones, and stands in for modal dialogs, media queries and pointer capture. No media query matches until a test makes it.
+
+Opening a modal dialog moves focus to its first control with the `autofocus` attribute, or else the first that Tab can reach, or else the dialog itself. React's `autoFocus` prop doesn't set that attribute. Unlike in a browser, closing the dialog doesn't move focus back.
+
+After each test, `setUpDom` unmounts what was rendered, empties both storages and removes `data-theme` from the `<html>` element. Add stand-ins of the app's own after the call.
 
 These work in tests set up that way:
 

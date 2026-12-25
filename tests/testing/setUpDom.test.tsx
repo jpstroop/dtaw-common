@@ -20,6 +20,17 @@ function SavesOnLeaving(): JSX.Element {
   return <p>Leaving saves</p>;
 }
 
+/** Puts a closed dialog with these contents on the page until the test ends. */
+function dialogHolding(html: string): HTMLDialogElement {
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = html;
+  document.body.append(dialog);
+  onTestFinished(() => {
+    dialog.remove();
+  });
+  return dialog;
+}
+
 describe("setUpDom", () => {
   it("keeps local storage in pageStorage, apart from session storage", () => {
     window.localStorage.setItem("a", "1");
@@ -35,6 +46,35 @@ describe("setUpDom", () => {
     expect(dialog.open).toBe(true);
     dialog.close();
     expect(dialog.open).toBe(false);
+  });
+
+  it("focuses the first control that Tab can reach in a dialog, once it is open", () => {
+    const dialog = dialogHolding(
+      `<p>Text</p><button disabled>Off</button><button tabindex="-1">Skipped</button>
+      <button id="first">First</button><input />`,
+    );
+    const openOnFocus: boolean[] = [];
+    dialog.addEventListener("focusin", () => {
+      openOnFocus.push(dialog.open);
+    });
+    dialog.showModal();
+    expect(document.activeElement?.id).toBe("first");
+    expect(openOnFocus).toEqual([true]);
+  });
+
+  it("focuses a dialog's control marked autofocus before any other", () => {
+    dialogHolding(
+      `<button>First</button><button autofocus disabled>Off</button>
+      <button id="marked" autofocus tabindex="-1">Marked</button>`,
+    ).showModal();
+    expect(document.activeElement?.id).toBe("marked");
+  });
+
+  it("focuses a dialog itself when nothing in it takes focus", () => {
+    const dialog = dialogHolding("<p>Text</p><button disabled>Off</button>");
+    dialog.showModal();
+    expect(document.activeElement).toBe(dialog);
+    expect(dialog.hasAttribute("tabindex")).toBe(false);
   });
 
   it("matches no media query, takes listeners, and lets pointers be captured and released", () => {
